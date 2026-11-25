@@ -1,119 +1,101 @@
-## Snapshot
+# Snapshot
 
-A snapshot is a copy of the whole skill. An approved snapshot only means the skill met the format requirements; it does not mean the skill cannot fail at runtime.
-Because a snapshot is kept only once it passes, perception keeps its own archived copy of the skill in addition to the one exposed in the workspace for the agent to read and write.
+The skill is a folder of ordinary files that the agent edits with ordinary tools. Nothing stops an edit from leaving `config.json` unparseable, and nothing stops the folder itself from being deleted. Perception does not intercept those edits — a skill the agent cannot rewrite would not be a skill — so it keeps a copy of the folder for itself, outside the folder, and falls back to that copy.
 
-### Skill file layout
+The copy is taken whenever a reconcile finishes, so it always records a state that passed. It does two jobs at once:
 
-```text
-perception/
-├── SKILL.md
-├── config.json
-├── example-source-1/
-|   ├── compact.js
-|   └── poll.js
-└── example-source-2/
-   ├── compact.js
-   └── poll.js
-```
+- **baseline** — the values an illegal edit is reverted to;
+- **archive** — the tree a missing folder is rebuilt from.
+
+A snapshot that passed says the folder met the format; it says nothing about whether the scripts work.
+
+It sits outside the skill root — under the workspace's `.dsh` directory — so the host's skill provider never offers it and the folder never contains its own backup. It is on disk, so it survives a restart, unlike the buffers.
+
+## What it holds
+
+Everything in the folder. The folder is not a manifest of known files, so perception cannot tell which of the unknown ones a script needs.
+
+- `SKILL.md` and `config.json` are the **authority**: neither is mirrored silently. `config.json` is repaired from the archived copy; `SKILL.md` is rewritten from the text the plugin generates for the current binding, and the archive keeps what was last generated.
+- Every source directory, every script, and every other file is the **mirror**: never judged, never repaired, copied only so that a full restore is complete.
+
+The mirror follows the folder rather than an approved list, and an unchanged file is left alone, so the cost is paid when a file is written, not on every pass.
+
+There is one generation, not a history: each pass replaces the copy, so there is never anything older to roll back to. Files only — the buffers are memory and are neither archived nor restored.
+
+The first pass has no baseline: it creates the folder from the generated `SKILL.md` and a default `config.json`, then archives what it made. Every later pass compares against the copy the one before it left.
+
+## Checkpoints
+
+The scopes nest: the whole folder, one file, one part of `config.json`, one field. Which unit a failure costs is the whole of it:
+
+| Failure | Revert scope |
+|---|---|
+| the folder is gone | the whole folder |
+| `SKILL.md` differs from the generated text | the whole file |
+| `config.json` is missing or cannot be parsed | the whole file |
+| `tickInterval` or `interrupt` has the wrong shape | that field |
+| `sources` cannot be read as a keyed list | the whole list |
+| a field of an entry with a known `id` has the wrong shape | that field |
+| an entry with a new `id` has any invalid field | the entry, dropped |
+| a source directory or a script is missing | nothing — it fails at runtime |
+
+> A revert is scoped to the smallest unit that can still be judged. A field holding a value of the wrong shape is repaired alone; a file that cannot be parsed has no field to point at, so it is replaced whole; a list whose keys are unusable is replaced whole. What counts as the right shape is the format described under **Skill**; this chapter only says what happens when it is not met.
+
+The checks are independent except downward: a replaced file ends the check for that file, and a replaced list ends the check of its entries, because whatever replaced them already passed. The two engine settings are independent of each other and of the list, so one of them can fail while the rest of the file stands.
+
+### The whole folder
+
+Only when the folder itself is gone. There is then nothing to compare, so there is no diff and no judgement: the archive is written back as it stands. Anything the agent wrote after the last pass is not in the archive, so a restore returns the folder to its last reconciled state rather than to the moment before the loss.
+
+Every partial loss is repaired at its own scope instead. A deleted `config.json` comes back as a file; a deleted script or source directory stays gone and shows up as a runtime failure of its source, which only the agent can repair.
+
+> Rebuilding the whole folder on a partial loss would be the wrong answer: the agent may be halfway through adding a source, and the tree may be mid-write. The archive is a fallback for a catastrophic loss, not an undo.
+
+### `SKILL.md`
+
+The file is not judged, it is regenerated: when it differs from the text the plugin generates for the current binding, that text is written over it. The instruction describes the behaviour of the plugin version that ships it, so an edited copy would be a manual for a version that is not running, and no edit is ever a candidate for keeping.
+
+The generated text names the bound session, so the archived copy records which session the instruction was written for. A new binding or an upgraded instruction changes the text and reaches the folder the same way, at the next pass.
 
 ### `config.json`
 
-```json
-{
-  "tickInterval": 2,
-  "interrupt": false,
-  "sources": [
-    {
-      "id": "example-source-1",
-      "title": "Example source 1",
-      "description": "What this source watches, plus any background the agent needs in order to understand its observations.",
-      "capacity": 50,
-      "enabled": true,
-      "compacted": false
-    },
-    {
-      "id": "example-source-2",
-      "title": "Example source 2",
-      "description": "What this source watches, plus any background the agent needs in order to understand its observations.",
-      "capacity": 20,
-      "enabled": false,
-      "compacted": true
-    }
-  ]
-}
-```
+The file is judged as a file, then as fields, then as a list, then as entries.
 
-### Checkpoints
+- An invalid value is replaced by the value in the snapshot. A field the snapshot did not have is removed rather than filled in with a default, so the entry reads exactly as it did when it was accepted.
+- An entry is new when its `id` does not appear in the snapshot. A new entry has nothing to fall back to, so one invalid field costs the whole entry; its directory is left in place, so a later retry only has to fix the entry.
+- Nothing is merged and nothing is inferred: the failing units are replaced and the rest of the file is left as the agent wrote it.
 
-Checkpoints run before anything is sampled; where they sit in a pass is described under **Activation**. Only two artifacts are checked: `SKILL.md` and `config.json`. The rest of the tree — source directories, scripts, local data — is archived with the snapshot but never validated and never restored on its own. The single exception is the whole directory being gone, which the first subsection below covers.
+### What is never judged
 
-#### The whole skill is missing
+Scripts and every other file. A script is code the agent is still writing, so a half-finished one is legal: it fails at runtime and the failure is reported as a system event instead of the file being reverted. That is what makes editing with ordinary tools safe — there is no window in which an unfinished edit has to be caught.
 
-If the skill directory itself is gone, nothing is left to compare against, so the archive is restored in full: `SKILL.md`, `config.json`, every source directory, every script. This is the only case in which anything beyond the two checked files is written back, and it is not a checkpoint — there is no diff, only a restore.
+### What is accepted without question
 
-Anything short of that is handled as the rest of this section describes: whichever of the two checked files is missing is restored, and a missing script or source directory stays missing, showing up as a runtime failure of its source that only the agent can repair.
+The check judges the list it is given, not how it was produced, so two edits are always legal:
 
-> Restoring the whole tree would be the wrong answer to a partial deletion: the agent may be halfway through adding a source and the tree may be mid-write. The snapshot is a fallback for a catastrophic loss, not an undo.
+- **Removal.** Deleting an entry removes the source, and its buffer goes with it.
+- **Rename.** A gone `id` is a removal and an unseen `id` is an addition, so a rename is the two together.
 
-#### `SKILL.md`
+Neither is reversible. The pass accepts the edit and replaces the snapshot without the old entry, so undoing one means writing the entry again.
 
-`SKILL.md` must exist and must be identical to the snapshot. Otherwise the file is restored whole.
+### Why the list is coarse
 
-#### `config.json`
+Replacing `sources` is the only revert that can discard more than one edit: it drops every change made to the list since the last pass, legal ones included. That is deliberate. The list is read as a set of keys — an element that is not an object has no position, an `id` that is malformed cannot be matched to anything, and a duplicated `id` matches two entries — so when the keys are unusable there is no single entry left to trust.
 
-The file is checked in layers, and each layer has its own revert unit:
+The loss is not only the edits. A source added since the last pass disappears with its buffer, and the rejection is reported as a system event so the agent knows to redo the edit.
 
-| Order | Subject | Revert unit | Fails when |
-|---|---|---|---|
-| 1 | `config.json` | the whole file | it is missing, or is not a JSON object |
-| 2 | `tickInterval` | that field | it is not an integer between 1 and 120 |
-| 3 | `interrupt` | that field | it is not a boolean |
-| 4 | `sources` | the whole list | it is missing or not a list; an element is not an object; an element has no valid `id`; two elements share an `id` |
-| 5 | one source entry | the failed field, or the entry itself when its `id` is new | a field's value is invalid |
+## The new snapshot
 
-Layers 2 and 3 are independent of each other and of the list. A failure at layer 4 ends the check for this activation: once the list has been restored there is nothing left for layer 5 to judge, because everything in the restored list was already legal when the snapshot was taken.
+What remains is legal by construction and replaces the snapshot, so accepted edits become the values a later edit falls back to, while reverted ones stay at the values accepted before. Every replacement is reported as a system event naming what was written back.
 
-Unknown keys are ignored at every layer, so `config.json` can gain a field without making older skills invalid.
+## The folder is not storage
 
-#### `id`
+A source directory may hold whatever its script needs; nothing in the format limits its size or its file count, and the snapshot archives all of it. Anything stored there is paid for more than once:
 
-An `id` is both the key that identifies a source across snapshots and the name of its directory, so it must be:
+- A large static asset occupies the archive for as long as it is there.
+- A file the script writes to — a cache, a log, a database — is copied again on every pass that finds it changed.
+- A full restore exists to bring back a working skill, not to bring back data the script could recreate.
 
-- a string matching `^[a-z0-9][a-z0-9_-]*$`, at most 64 characters;
-- never `system`, which is reserved for the system source and cannot be declared;
-- unique within `sources`;
-- immutable: changing an `id` is not an edit but a removal plus an addition, so the old entry counts as deleted and the entry carrying the new `id` counts as new.
+So the folder should hold code and the small assets code reads. A script that needs somewhere to keep state should use a path outside the folder, where perception never looks and never archives.
 
-A rename that collides with an existing `id` fails layer 4, because the rule is judged on the resulting list.
-
-#### Source entry fields
-
-| Field | Must be | Reverted to |
-|---|---|---|
-| `title` | non-empty string | snapshot value |
-| `description` | non-empty string | snapshot value |
-| `capacity` | integer at least 1 | snapshot value |
-| `enabled` | boolean | snapshot value |
-| `compacted` | boolean | snapshot value |
-
-An entry whose `id` is new has no snapshot value to fall back to, so a single invalid field removes the whole entry.
-
-#### What is accepted without question
-
-The checks judge the resulting list, not how it was produced. Two edits are therefore always accepted:
-
-- **Removal.** Deleting an entry is a legal edit. The source disappears, and with its `id` gone so does its buffer.
-- **Rename.** An `id` that no longer appears is a removal, and an unseen `id` is an addition, so a rename is simply the two together.
-
-Neither is recoverable by a checkpoint.
-
-#### Restoring the list is coarse on purpose
-
-Layer 4 is the only revert that can discard more than one edit: it drops every change made to `sources` since the last snapshot, including valid ones. That is deliberate. When the list contradicts itself — an unreadable element, a missing `id`, a duplicate — no single entry can be trusted, so the list as a whole is not worth keeping. The rejection is reported as a system event naming the reason, so the agent knows to redo the edit.
-
-#### After the reverts
-
-The state that remains is by construction legal, and it becomes the new snapshot. Accepted edits therefore become the fallback values for the next activation, while reverted ones stay at their approved values.
-
-Scripts are never checked, so they are never reverted either: a syntax error or a missing script shows up as a runtime failure of that source and can only be fixed by the agent. This is also why a half-finished script edit is safe to leave in place across an activation.
+Nothing enforces this. The folder belongs to the agent, and perception will faithfully archive whatever it finds there; the advice is about cost, not correctness.

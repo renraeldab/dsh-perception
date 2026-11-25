@@ -2,6 +2,8 @@
 
 For the agent, perception is one DSH skill and nothing else. The skill is the whole interface: the agent reads it with the tools it already has, and the observations arrive as ordinary messages. There is no perception tool, no MCP connection, and no prompt text of its own.
 
+Perception serves one main agent: it is bound to that agent's session, and subagents are not a second audience for it.
+
 ## What the agent sees
 
 - **A catalog entry.** The skill appears in the standard skill catalog like any other, described by its frontmatter. Nothing is injected until the agent loads it.
@@ -18,7 +20,7 @@ perception/
     └── poll.js
 ```
 
-- The directory is named after the skill and sits in a skill root the host already scans — `<workspace>/.dsh/skills` by default. Perception writes it there; the host's skill provider discovers it, so no registration is involved.
+- The directory is named after the skill and sits in a skill root the host already scans — `<workspace>/.dsh/skills` by default. Perception writes it there; the host's skill provider discovers it, so no registration is involved. A skill root belongs to the workspace rather than to a session, so every session that resolves the same project root sees the entry; the body says which one it is for.
 - `SKILL.md` is the instruction; the next section covers it.
 - `config.json` is the state: the engine settings and the list of sources.
 - `<source-id>/` is one source. `poll.js` inside it is its code; the directory may hold anything else the script needs, and perception reads nothing there but `poll.js`.
@@ -32,14 +34,16 @@ The file follows the standard skill format: YAML frontmatter, then a body.
 
   | Section | Content |
   |---|---|
+  | Bound session | the session perception is bound to, and how to check whether that is you |
   | What this is | perception as a notification layer, and that observations arrive as messages |
   | Format | the layout, and every field in `config.json` |
   | Adding a source | create the directory, write `poll.js`, add the entry |
   | The `poll` contract | no input, JSON on stdout, one tick, observations not state |
   | Receiving | what a delivered message means, and that acting on it is the agent's decision |
 
-- The body carries no state: no tick interval, no source list, no capacity. All of that lives in `config.json`. Splitting them is what lets perception replace the instruction on upgrade without touching the agent's sources.
-- The file is generated from the plugin's own copy, so an edit to it is not a change to be judged but a drift to be corrected: the next activation rewrites it.
+- The body carries no setting the agent can change: no tick interval, no source list, no capacity. Those live in `config.json`, which is the agent's to read and write. The bound session id is the one fact the body states, because binding is the user's act, performed before the engine can start, and it has no place in a file the agent edits.
+- The same section gives the check: `$DSH_SESSION_ID` in a shell. A reader whose id differs learns that the observations are delivered elsewhere — which is what another session in the same workspace needs to know before it touches the sources.
+- The file is generated from the plugin's own copy with the bound id filled in, so an edit to it is not a change to be judged but a drift to be corrected: the next activation rewrites it. The same regeneration carries a new instruction or binding into the folder without touching the agent's sources.
 
 ## `config.json`
 
@@ -90,6 +94,6 @@ The agent edits files. One pass of the loop makes an edit real:
 2. The next activation judges the result: a legal entry starts being sampled, an illegal field is reverted to its last accepted value, and a new entry with an illegal field is dropped whole.
 3. Observations produced by a source that just started appear in the same activation's delivery.
 
-`SKILL.md` is the exception, and it is not a judgement: whatever the agent writes there is replaced by the canonical copy at the next activation.
+`SKILL.md` is the exception, and it is not a judgement: whatever the agent writes there is replaced by the generated copy at the next activation.
 
 > A half-finished script is safe to leave in place across an activation. Scripts are never checked, so an edit that is not yet valid fails at runtime, and the failure is reported rather than reverting the file.
