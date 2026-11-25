@@ -9,7 +9,7 @@ The copy is taken whenever a reconcile finishes, so it always records a state th
 
 A snapshot that passed says the folder met the format; it says nothing about whether the scripts work.
 
-It sits outside the skill root — under the workspace's `.dsh` directory — so the host's skill provider never offers it and the folder never contains its own backup. It is on disk, so it survives a restart, unlike the buffers.
+It sits outside the skill root — in the project root's `.dsh` directory, beside `skills/` — so the host's skill provider never offers it and the folder never contains its own backup. It is on disk, so it survives a restart, unlike the buffers.
 
 ## What it holds
 

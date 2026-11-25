@@ -20,7 +20,7 @@ perception/
     └── poll.js
 ```
 
-- The directory is named after the skill and sits in a skill root the host already scans — `<workspace>/.dsh/skills` by default. Perception writes it there; the host's skill provider discovers it, so no registration is involved. A skill root belongs to the workspace rather than to a session, so every session that resolves the same project root sees the entry; the body says which one it is for.
+- The directory is named after the skill and sits at `<projectRoot>/.dsh/skills`, the skill root DSH already scans. The project root is the closest directory at or above the workspace that contains `.git`, or the workspace itself when none does; a workspace without a `.git` of its own therefore uses the enclosing repository's skill root. Perception writes the folder there; the host's skill provider discovers it, so no registration is involved. A skill root belongs to the project root rather than to a session, so every session that resolves it sees the entry; the body says which one it is for.
 - `SKILL.md` is the instruction; the next section covers it.
 - `config.json` is the state: the engine settings and the list of sources.
 - `<source-id>/` is one source. `poll.js` inside it is its code; the directory may hold anything else the script needs, and perception reads nothing there but `poll.js`.
@@ -42,7 +42,7 @@ The file follows the standard skill format: YAML frontmatter, then a body.
   | Receiving | what a delivered message means, and that acting on it is the agent's decision |
 
 - The body carries no setting the agent can change: no tick interval, no source list, no capacity. Those live in `config.json`, which is the agent's to read and write. The bound session id is the one fact the body states, because binding is the user's act, performed before the engine can start, and it has no place in a file the agent edits.
-- The same section gives the check: `$DSH_SESSION_ID` in a shell. A reader whose id differs learns that the observations are delivered elsewhere — which is what another session in the same workspace needs to know before it touches the sources.
+- The same section gives the check: `$DSH_SESSION_ID` in a shell. A reader whose id differs learns that the observations are delivered elsewhere — which is what another session in the same project needs to know before it touches the sources.
 - The file is generated from the plugin's own copy with the bound id filled in, so an edit to it is not a change to be judged but a drift to be corrected: the next activation rewrites it. The same regeneration carries a new instruction or binding into the folder without touching the agent's sources.
 
 ## `config.json`
