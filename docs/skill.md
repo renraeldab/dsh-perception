@@ -39,8 +39,10 @@ The file follows the standard skill format: YAML frontmatter, then a body.
   | Format | the layout, and every field in `config.json` |
   | Adding a source | create the directory, write `poll.js`, add the entry |
   | The `poll` contract | no input, JSON on stdout, one tick, observations not state |
+  | System events | the reserved `system` source, its `content` and `fromUser`, and that these records are perception's own |
   | Receiving | what a delivered message means, and that acting on it is the agent's decision |
 
+- The `system` section is what lets the agent read a digest without asking where each record came from: those records describe what perception did, what it failed to do, and what was changed about it, and `fromUser` separates the user's actions from perception's own. It is a source only in the digest; there is nothing in the folder to create, edit, or switch off.
 - The body carries no setting the agent can change: no tick interval, no source list, no capacity. Those live in `config.json`, which is the agent's to read and write. The bound session id is the one fact the body states, because binding is the user's act, performed before the engine can start, and it has no place in a file the agent edits.
 - The same section gives the check: `$DSH_SESSION_ID` in a shell. A reader whose id differs learns that the observations are delivered elsewhere — which is what another session in the same project needs to know before it touches the sources.
 - The file is generated from the plugin's own copy with the bound id filled in, so an edit to it is not a change to be judged but a drift to be corrected: the next activation rewrites it. The same regeneration carries a new instruction or binding into the folder without touching the agent's sources.
