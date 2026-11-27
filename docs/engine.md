@@ -1,143 +1,151 @@
-## Perception engine
+# Engine
 
-The engine is the loop. **Activation** describes what each phase does; this chapter describes when a phase begins, what ends it, what it accepts from the user, and what it does while it waits.
+The engine is the loop. **Activation** describes what each phase does; this chapter describes when a phase runs, what ends it, what the engine accepts while it runs, and what a request from the page does in each state.
 
-### States
+## The binding
+
+The engine runs for one bound pair: a workspace and a session in it, resolving the same project root. Binding deploys the archived tree into that root, with `SKILL.md` generated for the session; with no archive yet, the first pass creates the folder. The root is what puts the skill in the session's catalog, and the snapshot lives in the harness home and never moves.
+
+- No pair, no engine. Enabling needs a valid one; without it nothing runs and the page shows the state before a binding.
+- A pair is valid while the workspace and the session exist and the session is not archived. When one is gone, the engine closes at the same boundaries as a disable, reports unbound, removes the deployed folder if it can, clears the state, and drops the buffers; the snapshot stays in the harness home.
+- The pair and the switch are written to `$DSH_HOME/perception/state.json`, beside the snapshot, and read back by a new Host process. A valid pair is restored, with the skill folder deployed if it is missing, and the engine takes the saved switch: on resumes the loop at once, off stays `stopped`. A pair that fails the check is cleared, the folder removed if it can, and the page shows the state before a binding.
+- Unbinding and rebinding require the engine to be off. The page closes it first and applies the change only then; after a rebind it restores the switch if it was on, and an unbind leaves no switch to restore.
+- Rebinding within the same project root keeps the deployed folder and the buffers; the next reconcile rewrites `SKILL.md` for the new session.
+- Rebinding across project roots removes the folder from the old root and deploys the snapshot into the new one. The sources travel with the snapshot, so the buffers travel too.
+- The root is resolved when the pair is bound, not on every pass. If an ancestor gains a `.git` afterwards, the host scans a different root and the skill is no longer found; binding again resolves the new one.
+
+> The folder belongs to the project and the snapshot to the harness home: removing the folder — an unbind, a deleted workspace — leaves the sources intact, and the next binding deploys them again. The buffers are only memory: a change of binding keeps them, an unbind or a lost pair drops them.
+
+## States
 
 | State | Meaning |
 |---|---|
-| `stopped` | The engine is disabled and nothing is in flight. The skill stays installed and the buffers stay in memory. |
-| `reconciling` | `SKILL.md` and `config.json` are compared with the snapshot, failing checkpoints are reverted, and the snapshot is replaced. |
-| `sampling` | Every enabled source is sampled concurrently, with the tick deadline running. |
-| `cancelling` | Cancellation has been sent and the in-flight processes are being reaped. |
-| `delivering` | A digest exists and the engine is trying to hand it to the session. |
-| `idle` | Waiting for the next tick. |
+| `stopped` | Disabled; nothing is in flight. The skill and the snapshot are on disk, the buffers in memory. |
+| `reconciling` | The folder is judged against the snapshot, repaired, and `SKILL.md` regenerated; the result replaces the snapshot. |
+| `sampling` | Every enabled source runs, each as its own process, with the deadline running. |
+| `delivering` | A digest exists and the engine is trying to hand it over. |
+| `idle` | Waiting for the next activation to be due. |
 
-`stopped` and "disabled" belong together, but not instantly: a disable takes effect at the boundary of the phase that is running, so the engine can be disabled while it is still `sampling`. **Disabling** below has the details.
+`stopped` and "disabled" do not begin together: no request preempts a reconcile or a sample, so a disable waits for the phase and a sample that is already running finishes first. The only thing that ends a sample early is the deadline, which kills it and discards its output. **Disabling** has the cases.
 
-### Reconcile is outside the tick
+`idle` is the engine's wait between activations. Whether the session is idle is a delivery question, covered below.
 
-`reconciling` is not counted against the tick interval, and the reasons form a chain:
+## The tick
 
-1. It reads only `SKILL.md` and `config.json`.
-2. Reading those two files takes next to no time, so the step can be treated as instantaneous.
-3. An instantaneous step gives the same result inside or outside the tick, because it consumes no clock time either way.
-4. Treating it as outside the tick is therefore free, and it avoids a re-entrancy problem: a tick that had to notice a changed `tickInterval` halfway through would also have to restart its own timing.
+A tick is one activation's span, measured from the moment sampling begins.
 
-The chain rests on an assumption worth stating: if reconciling ever becomes slow — for instance if script validation is added back — step 2 stops holding and this placement has to be revisited.
+- The deadline is that moment plus `tickInterval`. At the deadline, a sample still running is killed, a delivery still waiting is abandoned, and the next activation is due.
+- The next activation starts at the deadline, or at once if the current one runs past it. An overrun pushes the schedule; nothing is skipped and nothing is caught up.
+- The interval is latched when sampling starts; a change taken after that applies to the one after. While the engine is `idle`, a change moves the pending start instead; if the new time has passed, the next activation begins at once.
 
-The consequence is that the interval is measured from the entry into `sampling`, so one full period is `interval + reconcile`. The extra is accepted.
+Reconcile sits outside the tick, and the interval is measured from the entry into sampling. The reason is scheduling: reconcile is normally the cheapest phase, and treating it as instantaneous means a changed `tickInterval` never restarts a tick already in progress. The price is that one period is `interval + reconcile`; a folder large enough to make the mirroring slow would make that price visible.
 
-Reconcile also runs when the engine is `stopped` and the user changes a setting. There it is a step of that operation rather than a state, because a stopped engine has no phase to be in; what it does is identical.
-
-### Transitions
+## Transitions
 
 | # | From | Guard | To | Action |
 |---|---|---|---|---|
-| 1 | `stopped` | the user enables the engine | `reconciling` | set the engine enabled |
-| 2 | `stopped` | the user changes a setting | `stopped` | write the value into the snapshot and the skill files; reconcile in place, with transition 3's consequences except that no tick starts |
-| 3 | `reconciling` | done, and the engine is enabled | `sampling` | latch `tickInterval` and `interrupt`; start the deadline; discard the buffer of every source that is gone |
-| 4 | `reconciling` | done, and the engine is disabled | `stopped` | — |
-| 5 | `sampling` | every sample has settled, and the engine is disabled | `stopped` | keep the buffers |
-| 6 | `sampling` | every sample has settled, the engine is enabled, and the digest is not empty | `delivering` | build the digest as a view of the buffers |
-| 7 | `sampling` | every sample has settled, the engine is enabled, and the digest is empty | `idle` | — |
-| 8 | `sampling` | the deadline is reached | `cancelling` | send cancellation to the in-flight processes |
-| 9 | `cancelling` | every process has been reaped, and the engine is disabled | `stopped` | keep the buffers |
-| 10 | `cancelling` | every process has been reaped, and the engine is enabled | `delivering` | build the digest from what actually returned |
-| 11 | `delivering` | the engine is disabled | `stopped` | abandon the attempt; keep the buffers |
-| 12 | `delivering` | `interrupt` enabled and the host accepts | `idle` | send; clear the buffers |
-| 13 | `delivering` | `interrupt` enabled and the host refuses | `idle` | keep the buffers |
-| 14 | `delivering` | `interrupt` disabled and the session is idle | `idle` | send; clear the buffers |
-| 15 | `delivering` | `interrupt` disabled, the session is busy, the deadline is not yet reached | `delivering` | wait |
-| 16 | `delivering` | `interrupt` disabled, the session is busy, the deadline is reached | `idle` | keep the buffers |
-| 17 | `idle` | the engine is disabled | `stopped` | — |
-| 18 | `idle` | the deadline is reached | `reconciling` | — |
-| 19 | `idle` | the user changes `tickInterval` | `reconciling` | `idle` ends; the new interval is measured from the next tick |
-| 20 | `idle` | the user changes another setting | `idle` | it applies at the next reconcile |
+| 1 | `stopped` | the user enables, and the pair is valid | `reconciling` | mark enabled |
+| 2 | `stopped` | a shared setting changes | `stopped` | write the snapshot and the files; reconcile in place |
+| 3 | `reconciling` | done, and enabled | `sampling` | latch `tickInterval`, `interrupt`, and the enabled sources; start the deadline |
+| 4 | `reconciling` | done, and disabled | `stopped` | — |
+| 5 | `sampling` | every sample has settled, enabled, and the digest is not empty | `delivering` | build the digest |
+| 6 | `sampling` | every sample has settled, enabled, and the digest is empty | `idle` | — |
+| 7 | `sampling` | every sample has settled, and disabled | `stopped` | keep the buffers |
+| 8 | `delivering` | the hand-off is accepted | `idle` | clear every buffer that fed the digest |
+| 9 | `delivering` | `interrupt` is off, the session is busy, and the deadline is not reached | `delivering` | wait |
+| 10 | `delivering` | the attempt ends without a hand-off, or the wait reaches the deadline | `idle` | keep the buffers |
+| 11 | `delivering` | disabled | `stopped` | abandon the attempt; keep the buffers |
+| 12 | `idle` | the deadline is reached, and enabled | `reconciling` | — |
+| 13 | `idle` | disabled | `stopped` | — |
 
-Disabling is absent from this table as a transition: it is one flag, and every state but `stopped` reads it at its own boundary. That is what makes "close the engine" possible without a stop request in the middle of a sample.
+A sample still running at the deadline is killed and reaped before the digest is built, so its timeout is in a buffer by the time the digest is made. The digest is built once, when sampling has settled; a wait inside `delivering` does not rebuild it.
 
-`cancelling` waits for reaping, not for output, and it bounds its own wait; it is also what keeps a source to at most one live process at a time. When the deadline and "every sample has settled" fall in the same instant, the latter wins — the outcome is the same either way, because `delivering` always gets one attempt.
+## Delivery
 
-### Delivery rules
+- **R1 — The activation is latched.** `tickInterval`, `interrupt`, and the enabled list are read once, entering `sampling`. A change taken after that read applies to the next activation, so no message in flight can be reconfigured under it.
+- **R2 — One attempt.** Entering `delivering` makes an attempt before the deadline can end anything: with `interrupt`, the injection; without it, the message, sent only if the session is idle. Only the busy-session case leaves anything to wait for.
+- **R3 — Acceptance is the hand-off.** The digest counts as delivered when the host accepts it: the injection, or the normal message sent while the session is idle. Acceptance clears every buffer that fed the digest, in full.
+- **R4 — Abandonment is lossless.** An attempt that ends without acceptance leaves every buffer untouched, so the next activation offers the same observations, one interval older, with capacity having had another chance to drop the oldest.
 
-- **R1 — The mode is latched.** `tickInterval` and `interrupt` are read once, at transition 3. A user who changes either while a tick is running writes the new value, and the tick in flight keeps the value it latched, so no delivery can be reconfigured while it is in flight.
-- **R2 — At least one attempt.** Entering `delivering` always performs one attempt before the deadline is consulted. That is why a tick whose sampling ran to the deadline can still deliver: it gets its one attempt, and only then does the deadline decide whether to wait.
-- **R3 — Success depends on the mode.** With `interrupt` enabled, acceptance by the host is delivery. With `interrupt` disabled, delivery means the digest was sent while the session was idle; a busy session is not sent to at all.
-- **R4 — Abandonment is lossless.** A failed attempt leaves the buffers untouched, so nothing is lost: the same observations are offered again next tick, after compaction and capacity have had another chance to act.
+## The user's side
 
-### The user's side
+A setting has two possible authors, the user's page and the agent's files, and the engine has to stay correct whichever writes first. The page reaches only four things; the rest are the files'.
 
-A setting has two possible authors — the user, acting in the UI, and the agent, editing the skill files — and the engine has to stay correct whichever writes first. The rule that makes that work is about order.
+| Setting | Page | Files |
+|---|---|---|
+| the engine switch | yes | no — it is not in `config.json` |
+| `interrupt`, `tickInterval` | yes | yes |
+| a source's `enabled` | yes | yes |
+| a source's `title`, `description`, `capacity` | display only | yes |
+| add, remove, or rename a source | no | yes |
 
-#### A write lands in the snapshot first
+### A page write lands in the snapshot first
 
-1. The new value is written into the snapshot.
-2. It is written into the skill files.
+1. The value goes into the snapshot.
+2. It goes into `config.json`.
+3. A reconcile follows when the state allows it.
 
-A reconcile follows, at the point the table in the next subsection allows: at once while the engine is `stopped`, at the next tick while a tick is in flight.
+For a value the page shares with the files, the order is what makes the user's write safe from a revert: a revert restores the snapshot, which already holds the new value, so the user's write can only be replaced by a later write from either author. The reconcile that follows treats a concurrent file edit like any other edit: the last writer wins, and the judgement decides whether the result stands.
 
-Writing the snapshot first is what makes a revert harmless. If a file edit turns out to be illegal, the checkpoint restores the snapshot's value, and the snapshot already holds what the user just chose; the user's write cannot be undone by a revert, only replaced by a later write from either author.
+The write is field-level: only the value the page changed is put into `config.json`, so an edit the agent made to another field is left as it is. If the file cannot be parsed at that moment, there is no field to preserve, and the write starts from the snapshot — the state the reconcile would restore anyway.
 
-Running reconcile afterwards is what makes a concurrent file edit harmless too. The file is judged exactly as it is at engine start: a legal edit replaces the snapshot, an illegal one is reverted. There is no merge and no lost update to reason about — the last writer to the file wins, and reconcile decides whether the result is allowed to stand.
+### What is accepted, and when
 
-> The write is recorded as a system event when it happens, whether or not its value survives the reconcile that follows. An event says the user acted, not that the value is still there.
+Two answers cover it:
 
-#### What is accepted, and when
+- **accepted** — taken at once; the value is written and recorded.
+- **waits** — taken when the phase in flight ends; nothing is written until then.
 
-Four words cover the answer:
+| Operation | `stopped` | `reconciling` | `sampling` | `delivering` | `idle` |
+|---|---|---|---|---|---|
+| enable | accepted | — | — | — | — |
+| disable | — | waits | waits | accepted; abandons the attempt | accepted |
+| `tickInterval` | accepted | waits | accepted | waits | accepted |
+| `interrupt` | accepted | waits | accepted | waits | accepted |
+| a source's `enabled` | accepted | waits | accepted | waits | accepted |
 
-- **accepted** — the value takes effect now.
-- **deferred** — the value is written and recorded now, and the tick in flight ignores it; the next reconcile reads it. Nothing is lost by waiting, because the value is already in the files.
-- **waits** — the request is remembered and acted on when the phase in flight ends.
-- **refused** — nothing is written and nothing is recorded.
+Enabling also needs a valid pair. Binding operations are not in the table: they are taken only while the engine is off, because the page closes it first.
 
-| Operation | `stopped` | `reconciling` | `sampling` | `cancelling` | `delivering` | `idle` |
-|---|---|---|---|---|---|---|
-| enable the engine | accepted | — | — | — | — | — |
-| disable the engine | — | waits | waits | waits | accepted at once | accepted at once |
-| `tickInterval` | accepted | refused | deferred | deferred | deferred | accepted; `idle` ends |
-| `interrupt` | accepted | refused | deferred | deferred | refused | deferred |
-| a source's `enabled` | accepted | refused | deferred | deferred | deferred | deferred |
-| a source's `compacted` | accepted | refused | deferred | deferred | deferred | deferred |
+`reconciling` is normally over in a moment, and a setting change that waits for it is written before the activation latches, so the sampling that follows already sees it.
 
-`reconciling` is the only state that refuses everything, and only because it is instantaneous: a refusal there costs the user nothing but a second click. In the other running states a refusal would leave the operation sitting on the user's screen doing nothing for most of a tick, which is worse than accepting it and letting the next reconcile pick it up.
+`delivering` holds a setting change longer than the other phases: it waits for the whole activation to end, not just the phase. The digest was built from the buffers and acceptance clears them whole, so a record written after the build would be lost by the clear that follows.
 
-`interrupt` is refused while `delivering` for a different reason: the digest in flight is already committed to the mode it latched, and accepting the change would let the user believe it applies to the message about to be sent. The same objection does not apply to `tickInterval`, which only affects when the next tick starts.
+A `tickInterval` accepted while the engine is `idle` moves the pending start instead of waiting for the next activation.
 
-The two source fields the UI exposes are the switch and compaction. `title`, `description`, and `capacity` are the agent's, and only the skill files can change them.
+### Disabling
 
-#### Disabling
+A disable is a request like any other: it is taken at the boundary of the phase in flight, except in `delivering`, where it is taken at once.
 
-Disabling is not a transition: it clears one flag, and every running state reads it at its own boundary.
-
-| State when the user disables | What happens |
+| State when the request arrives | What happens |
 |---|---|
-| `reconciling` | the original reconcile completes, the snapshot is replaced, and the engine stops instead of sampling |
-| `sampling` | the samples run to completion, or to the deadline; nothing is delivered; the engine stops |
-| `cancelling` | the reaping completes; nothing is delivered; the engine stops |
-| `delivering` | the attempt is abandoned at once, including a delivery that is waiting for the session to go idle |
-| `idle` | the engine stops at once |
+| `reconciling` | the pass completes; nothing is sampled; `stopped` |
+| `sampling` | the samples settle, by returning or at the deadline; nothing is delivered; `stopped` |
+| `delivering` | the attempt is abandoned at once, including a wait for an idle session; `stopped` |
+| `idle` | `stopped` at once |
 
-The buffers are kept in every case, so nothing that was sampled is thrown away, and re-enabling resumes with them.
+The buffers are kept in every case, so re-enabling resumes with them.
 
-> Disabling does not shorten a sample. A source that hangs costs the user one full interval before the engine can close, which is the price of never killing a process that might be about to return.
+> Disabling does not shorten a sample. A source that hangs costs up to one interval before the engine can close, which is the price of never killing a process that might be about to return.
 
-#### Requests are asynchronous
+### Requests
 
-Every UI operation is a request, not a call. The engine acts on it at the boundary described above, which may be well after the click returns, and the UI shows an engine that is closing while it waits. The UI therefore must not promise immediacy, and must not offer a rapid series of operations whose effects it cannot show in order; both are specified in the UI document.
+Every operation is a request, not a call. The page shows waiting until the engine answers, keeps the control inoperable while it does, and offers no second request to queue; it renders the answer, never the click. A request that arrives while a phase is running is never dropped; **What is accepted, and when** says whether it is written at once or waits for a boundary.
 
-### Outside the engine
+Because a phase boundary can be most of an interval away, the page cannot promise immediacy. That is why it shows an engine that is closing rather than one that is off, and why a change of binding waits for the engine to report the new state.
 
-The engine runs only while perception is mounted on a workspace, inside a running DSH process, with a session bound. Losing the process, losing the connection, or unmounting the workspace ends the loop without a transition: there is no state for it, and nothing in the machine waits for a network or a mount.
+## Outside the engine
 
-- The buffers are in memory, so they are lost with the process. The skill and the snapshot are files, so they are not, and the engine starts `stopped` on top of them.
-- Switching workspace is a close here, a migration of the skill, and an open there. The machine sees a stop and a start, never a move.
+The loop runs only while a DSH process hosts it and a pair is bound. Losing the process ends it without a transition: there is no state for it, and nothing waits for a network.
 
-### Known trade-offs
+- The buffers are memory, so they are lost. The skill folder, the snapshot, and `state.json` are on disk, so they survive; a new process restores the pair and the switch, and an engine that was on resumes.
+- The engine keeps no clock across that loss: the first activation after a start runs immediately, not at the old deadline.
 
-- **A steering message that the user deletes is unrecoverable.** The digest was already cleared from the buffers at the hand-off, so there is nothing to re-send and nothing to notice. This is the one UI race the design does not attempt to survive.
-- **A user write can lose to a file edit.** Both are recorded, but only one value survives the reconcile, and the loser is not announced. The user's write is safe from a revert, not from a legal concurrent edit.
-- **Steering is fire-and-forget.** If the host accepts a digest but never inserts it, that tick's observations are gone and nothing reports it. This is the price of never waiting for a steering message to be read.
-- **No catch-up.** A tick that overruns the interval starts the next one immediately, and the overdue time is not made up by running ticks back to back. No tick is skipped and none is replayed.
-- **A disabled source's buffer is frozen.** It neither produces nor is consumed, so its contents wait for the source to be enabled again. On re-enabling, that backlog joins the next digest, stale by however long the source was off.
+## Known trade-offs
+
+- **A steering message the user deletes is unrecoverable.** The digest was cleared at the hand-off, so there is nothing to re-send and nothing to notice.
+- **A page write can lose to a file edit.** The reconcile accepts whatever legal value the file holds, and no record says which of the two writes survived.
+- **Steering is fire-and-forget.** If the host accepts a digest but never inserts it, that activation's observations are gone and nothing reports it.
+- **No catch-up.** An overrun pushes the next activation instead of queueing ticks, and the overdue time is never made up.
+- **A disabled source's buffer is frozen.** It is neither sampled nor delivered, so it waits, stale, until the source is enabled again.
+- **Unbinding or moving to another root discards edits made since the last pass.** The deployed folder is removed, and the snapshot holds only the last reconciled state.
+- **The root is fixed when the pair is bound.** A `.git` appearing above the workspace afterwards hides the skill until the pair is bound again.

@@ -37,7 +37,7 @@ Unbind asks first, then drops the binding and removes the perception folder from
 
 ### Engine
 
-- **The switch.** It is the one setting that exists only here: not in `config.json`, and the agent can neither read nor change it. It is on after the first binding and keeps whatever the user leaves it at. Closing can take a phase boundary, so the switch shows the engine closing until it is off, and it cannot be turned back on before then.
+- **The switch.** It is the one setting that exists only here: not in `config.json`, and the agent can neither read nor change it. It is on after the first binding and keeps whatever the user leaves it at, across a Host restart too. Closing can take a phase boundary, so the switch shows the engine closing until it is off, and it cannot be turned back on before then.
 - **`interrupt`.** A switch, off by default, shared with the agent, which sets it by editing `config.json`.
 - **`tickInterval`.** An integer from 1 to 120, in minutes, default 2, shared the same way.
 

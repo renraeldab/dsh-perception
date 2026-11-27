@@ -85,7 +85,8 @@ Records are made whether or not the engine is enabled. Stopping the engine, chan
 - **A delivery that did not happen.** A record for it would be made on every failed activation, and a failed delivery produced nothing else, so the report would keep postponing the delivery it reports. A missing digest is the signal.
 - **A second change while the first is pending.** The page keeps the control inoperable until the first settles, so no second request reaches the engine.
 - **The binding itself.** Only the engine switch it performs is recorded; the binding is not.
-- **A deploy.** Binding writes the skill folder from the snapshot; that is not a repair, so it is not recorded.
+- **A deploy.** Writing the skill folder from the snapshot — when a binding is made, or restored at start — is not a repair, so it is not recorded.
+- **A restored switch.** A new Host process returning the engine to the state it had is not a change, so it is not recorded.
 - **A drop from the system buffer's own overflow.** The record would take the space it reports.
 
 ## Trade-offs
