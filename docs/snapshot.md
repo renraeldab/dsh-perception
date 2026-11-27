@@ -5,11 +5,11 @@ The skill is a folder of ordinary files that the agent edits with ordinary tools
 The copy is taken whenever a reconcile finishes, so it always records a state that passed. It does two jobs at once:
 
 - **baseline** — the values an illegal edit is reverted to;
-- **archive** — the tree a missing folder is rebuilt from.
+- **archive** — the tree a missing folder is rebuilt from, and the copy a new binding deploys into a project.
 
 A snapshot that passed says the folder met the format; it says nothing about whether the scripts work.
 
-It sits outside the skill root — in the project root's `.dsh` directory, beside `skills/` — so the host's skill provider never offers it and the folder never contains its own backup. It is on disk, so it survives a restart, unlike the buffers.
+It sits in the harness home, at `$DSH_HOME/perception/snapshot` — the directory DSH already keeps sessions and storage in, outside every project. One harness home serves one bound session, so one copy serves every project it is deployed into; the host's skill provider never offers it, the folder never contains its own backup, and removing the folder for any reason leaves the copy intact. It is on disk, so it survives a restart, unlike the buffers.
 
 ## What it holds
 
@@ -22,7 +22,7 @@ The mirror follows the folder rather than an approved list, and an unchanged fil
 
 There is one generation, not a history: each pass replaces the copy, so there is never anything older to roll back to. Files only — the buffers are memory and are neither archived nor restored.
 
-The first pass has no baseline: it creates the folder from the generated `SKILL.md` and a default `config.json`, then archives what it made. Every later pass compares against the copy the one before it left.
+The first install has no baseline: the first pass creates the folder from the generated `SKILL.md` and a default `config.json`, then archives what it made. Every later pass compares against the copy the one before it left. Binding deploys the copy into the project's skill folder without waiting for a pass, with `SKILL.md` generated for the session; unbinding removes the folder again.
 
 ## Checkpoints
 
@@ -45,7 +45,7 @@ The checks are independent except downward: a replaced file ends the check for t
 
 ### The whole folder
 
-Only when the folder itself is gone. There is then nothing to compare, so there is no diff and no judgement: the archive is written back as it stands. Anything the agent wrote after the last pass is not in the archive, so a restore returns the folder to its last reconciled state rather than to the moment before the loss.
+Only when the folder itself is gone. There is then nothing to compare, so there is no diff and no judgement: the archive is written back as it stands. Anything the agent wrote after the last pass is not in the archive, so a restore returns the folder to its last reconciled state rather than to the moment before the loss. This is the repair inside a binding; a folder removed by an unbind is deployed by the next binding instead.
 
 Every partial loss is repaired at its own scope instead. A deleted `config.json` comes back as a file; a deleted script or source directory stays gone and shows up as a runtime failure of its source, which only the agent can repair.
 

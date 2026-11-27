@@ -33,7 +33,7 @@ Once bound, the page has three sections — the binding, the engine, and the sou
 
 The section shows the workspace by name and directory, and the session by title — untitled until it has one — with an action to open it. One Change action edits both together; the pair is the binding, so there is no way to change only one of them. It reopens the same dialog, prefilled, and its Confirm follows the same rule: nothing to confirm until the pair differs.
 
-Unbind asks first, then drops the binding. Whether the user unbinds, the bound workspace or session disappears, or the session is archived, the page returns to the state before a binding. The UI does not detect any of these on its own: it renders what the engine reports, and a binding whose workspace or session is gone — or archived — is reported as unbound.
+Unbind asks first, then drops the binding and removes the perception folder from the project; the snapshot, which lives in the harness home, stays. Whether the user unbinds, the bound workspace or session disappears, or the session is archived, the page returns to the state before a binding. The UI does not detect any of these on its own: it renders what the engine reports, and a binding whose workspace or session is gone — or archived — is reported as unbound.
 
 ### Engine
 
