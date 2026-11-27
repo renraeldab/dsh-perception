@@ -16,14 +16,16 @@ Perception serves one main agent: it is bound to that agent's session, and subag
 perception/
 ├── SKILL.md
 ├── config.json
-└── example-source/
-    └── poll.js
+└── planner/
+    ├── poll.js
+    ├── plans.json
+    └── fired.json
 ```
 
 - The directory is named after the skill and sits at `<projectRoot>/.dsh/skills`, the skill root DSH already scans. The project root is the closest directory at or above the workspace that contains `.git`, or the workspace itself when none does; a workspace without a `.git` of its own therefore uses the enclosing repository's skill root. Perception deploys the folder there when a binding is made or restored and removes it when the binding is dropped; the host's skill provider discovers it, so no registration is involved. The copy it is deployed from lives in the harness home (see **Snapshot**), so the project holds only the copy in use. A skill root belongs to the project root rather than to a session, so every session that resolves it sees the entry; the body says which one it is for.
 - `SKILL.md` is the instruction; the next section covers it.
 - `config.json` is the state: the engine settings and the list of sources.
-- `<source-id>/` is one source. `poll.js` inside it is its code; the directory may hold anything else the script needs, and perception reads nothing there but `poll.js`.
+- `<source-id>/` is one source. `poll.js` inside it is its code; the directory may hold anything else the script needs, and perception reads nothing there but `poll.js`. `planner/` is the source that ships; its other two files are the planner's own (see **Planner**).
 
 ## `SKILL.md`
 
@@ -39,6 +41,7 @@ The file follows the standard skill format: YAML frontmatter, then a body.
   | Format | the layout, and every field in `config.json` |
   | Adding a source | create the directory, write `poll.js`, add the entry |
   | The `poll` contract | no input, JSON on stdout, one tick, observations not state |
+  | Planner | the shipped source, its files, the plan format, and that a fired plan stays until it is removed |
   | System events | the reserved `system` source, its `content` and `fromUser`, and that these records are perception's own |
   | Receiving | what a delivered message means, and that acting on it is the agent's decision |
 
@@ -55,9 +58,9 @@ The file follows the standard skill format: YAML frontmatter, then a body.
   "interrupt": false,
   "sources": [
     {
-      "id": "example-source",
-      "title": "Example source",
-      "description": "What this source watches, plus any background the agent needs in order to understand its observations.",
+      "id": "planner",
+      "title": "Planner",
+      "description": "The agent's own schedule; plans are in planner/plans.json.",
       "capacity": 20,
       "enabled": true
     }

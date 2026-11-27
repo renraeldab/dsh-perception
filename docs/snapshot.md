@@ -22,7 +22,7 @@ The mirror follows the folder rather than an approved list, and an unchanged fil
 
 There is one generation, not a history: each pass replaces the copy, so there is never anything older to roll back to. Files only — the buffers are memory and are neither archived nor restored.
 
-The first install has no baseline: the first pass creates the folder from the generated `SKILL.md` and a default `config.json`, then archives what it made. Every later pass compares against the copy the one before it left. Binding deploys the copy into the project's skill folder without waiting for a pass, with `SKILL.md` generated for the session; unbinding removes the folder again.
+The first install has no baseline: the first pass creates the folder from the generated `SKILL.md`, a default `config.json`, and the planner source it ships, then archives what it made. Every later pass compares against the copy the one before it left. Binding deploys the copy into the project's skill folder without waiting for a pass, with `SKILL.md` generated for the session; unbinding removes the folder again.
 
 ## Checkpoints
 
@@ -90,12 +90,11 @@ What remains is legal by construction and replaces the snapshot, so accepted edi
 
 ## The folder is not storage
 
-A source directory may hold whatever its script needs; nothing in the format limits its size or its file count, and the snapshot archives all of it. Anything stored there is paid for more than once:
+A source directory may hold whatever its script needs; nothing in the format limits its size or its file count, and the snapshot archives all of it. Two kinds of content still do not belong there:
 
-- A large static asset occupies the archive for as long as it is there.
-- A file the script writes to — a cache, a log, a database — is copied again on every pass that finds it changed.
-- A full restore exists to bring back a working skill, not to bring back data the script could recreate.
+- **Large files.** A static asset occupies the archive for as long as it is there, and a file that changes is copied again on every pass that finds it changed; the cost scales with size.
+- **Files that are not part of perception.** A cache, a log, a database, or any data the script could recreate belongs on a path outside the folder, where perception never looks and never archives. A restore exists to bring back a working skill, not to bring back that data.
 
-So the folder should hold code and the small assets code reads. A script that needs somewhere to keep state should use a path outside the folder, where perception never looks and never archives.
+What is left is the skill itself: the code, the small assets the code reads, and state that only makes sense inside the skill. The planner is that last kind: its plans are meaningful because perception samples them, and its two files are small enough that keeping them costs nothing — so they stay, and a restore brings the plans back.
 
-Nothing enforces this. The folder belongs to the agent, and perception will faithfully archive whatever it finds there; the advice is about cost, not correctness.
+Nothing enforces this. The folder belongs to the agent, and perception will faithfully archive whatever it finds there; the advice is about what the folder is for, and about cost, not correctness.
