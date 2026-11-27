@@ -999,21 +999,22 @@ export class PerceptionEngine {
     const projectRoot = info.projectRoot
     const skillDir = skillDirFor(projectRoot)
     const hadSnapshot = await pathExists(this.snapshotDir)
+    const hadLive = await pathExists(skillDir)
 
-    if (previous !== null && previous.projectRoot !== projectRoot) {
-      await removePath(previous.skillDir).catch((error) => {
-        this.log.warn(`perception: could not remove the old deployed folder: ${String(error)}`)
-      })
-    }
-    // Deploy before adopting the pair: a failed deploy must leave the engine
-    // on the old binding, which is what a page failure reports.
-    if (hadSnapshot && (!(await pathExists(skillDir))
-      || (previous !== null && previous.projectRoot !== projectRoot))) {
+    // Deploy before adopting the pair and before removing the old root's
+    // folder: a failed deploy must leave the old binding, and its folder,
+    // untouched. The old binding is only replaced once the new folder exists.
+    if (hadSnapshot && (!hadLive || (previous !== null && previous.projectRoot !== projectRoot))) {
       await deploySnapshot({
         snapshotDir: this.snapshotDir,
         liveDir: skillDir,
         template: this.template,
         sessionId,
+      })
+    }
+    if (previous !== null && previous.projectRoot !== projectRoot) {
+      await removePath(previous.skillDir).catch((error) => {
+        this.log.warn(`perception: could not remove the old deployed folder: ${String(error)}`)
       })
     }
     this.pair = {

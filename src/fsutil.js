@@ -111,12 +111,26 @@ export async function mirrorTree(source, destination) {
     throw error
   })
 
-  // Directories first, shallow to deep.
+  // Remove what the source no longer has first, deepest first. Removing an
+  // extra child before its parent is replaced also avoids touching a path that
+  // is about to stop being a directory.
+  const extras = [...destinationEntries.keys()]
+    .filter((relativePath) => !sourceEntries.has(relativePath))
+    .sort((left, right) => right.split('/').length - left.split('/').length)
+  for (const relativePath of extras) {
+    await removePath(join(destination, relativePath))
+  }
+
+  // Directories first, shallow to deep. A file or link in the way is replaced
+  // rather than producing EEXIST or ENOTDIR later.
   const directories = [...sourceEntries.entries()]
     .filter(([, entry]) => entry.kind === 'directory')
     .sort(([left], [right]) => left.split('/').length - right.split('/').length)
   for (const [relativePath] of directories) {
-    await ensureDir(join(destination, relativePath))
+    const target = join(destination, relativePath)
+    const current = destinationEntries.get(relativePath)
+    if (current !== undefined && current.kind !== 'directory') await removePath(target)
+    await ensureDir(target)
   }
 
   for (const [relativePath, entry] of sourceEntries) {
@@ -133,19 +147,13 @@ export async function mirrorTree(source, destination) {
     if (current?.kind === 'file' && current.size === entry.size && current.mtimeMs === entry.mtimeMs) {
       continue
     }
+    // A file can replace a link or a directory as well as an older file.
+    if (current !== undefined && current.kind !== 'file') await removePath(target)
     await ensureDir(dirname(target))
     const temporary = temporaryPath(target)
     await cp(join(source, relativePath), temporary, { force: true })
     await rename(temporary, target)
     await utimes(target, entry.atimeMs / 1000, entry.mtimeMs / 1000).catch(() => {})
-  }
-
-  // Remove what the source no longer has, deepest first.
-  const extras = [...destinationEntries.keys()]
-    .filter((relativePath) => !sourceEntries.has(relativePath))
-    .sort((left, right) => right.split('/').length - left.split('/').length)
-  for (const relativePath of extras) {
-    await removePath(join(destination, relativePath))
   }
 }
 
