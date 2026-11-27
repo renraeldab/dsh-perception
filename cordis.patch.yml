@@ -1,0 +1,7 @@
+# dsh-perception — the perception loop for one bound session.
+#
+# The package name, loader row id, service key, and skill name are deliberately
+# the same word so there is only one spelling to remember.
+- insert:
+    - id: perception
+      name: dsh-perception

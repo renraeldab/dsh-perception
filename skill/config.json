@@ -1,0 +1,13 @@
+{
+  "tickInterval": 2,
+  "interrupt": false,
+  "sources": [
+    {
+      "id": "planner",
+      "title": "Planner",
+      "description": "The agent's own schedule; plans are in planner/plans.json.",
+      "capacity": 20,
+      "enabled": true
+    }
+  ]
+}

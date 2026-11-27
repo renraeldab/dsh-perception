@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="The Perception page on the left feeds observations into a bound conversation on the right">
+  <defs>
+    <linearGradient id="pcpt-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7fbfe"/>
+      <stop offset="1" stop-color="#eaf4fa"/>
+    </linearGradient>
+    <linearGradient id="pcpt-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f7fb5"/>
+      <stop offset="1" stop-color="#7fb3d5"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="638" height="298" rx="24" fill="url(#pcpt-bg)" stroke="#d7e6f0" stroke-width="2"/>
+
+  <!-- perception panel -->
+  <rect x="40" y="48" width="334" height="204" rx="16" fill="#ffffff" stroke="#d7e6f0" stroke-width="2"/>
+  <circle cx="70" cy="76" r="9" fill="none" stroke="#2f7fb5" stroke-width="2.4"/>
+  <circle cx="70" cy="76" r="3" fill="#2f7fb5"/>
+  <path d="M83 72a10 10 0 0 1 0 8" fill="none" stroke="#7fb3d5" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- binding rows -->
+  <rect x="58" y="96" width="44" height="8" rx="4" fill="#9fb3c2"/>
+  <rect x="112" y="96" width="120" height="8" rx="4" fill="#2f7fb5" opacity=".75"/>
+  <rect x="58" y="120" width="44" height="8" rx="4" fill="#9fb3c2"/>
+  <rect x="112" y="120" width="150" height="8" rx="4" fill="#2f7fb5" opacity=".55"/>
+  <rect x="286" y="112" width="58" height="22" rx="11" fill="#eef6fb" stroke="#cfe0ec" stroke-width="1.5"/>
+  <rect x="300" y="118" width="10" height="10" rx="5" fill="#2f7fb5"/>
+
+  <!-- engine row -->
+  <rect x="58" y="154" width="286" height="1.5" fill="#e7eff5"/>
+  <rect x="58" y="168" width="70" height="8" rx="4" fill="#9fb3c2"/>
+  <rect x="290" y="162" width="44" height="22" rx="11" fill="#2f7fb5"/>
+  <circle cx="323" cy="173" r="8" fill="#ffffff"/>
+
+  <!-- source rows -->
+  <rect x="58" y="202" width="12" height="12" rx="6" fill="#7fb3d5"/>
+  <rect x="80" y="204" width="104" height="7" rx="3.5" fill="#9fb3c2"/>
+  <rect x="290" y="200" width="44" height="20" rx="10" fill="#dff0e8"/>
+  <circle cx="323" cy="210" r="7" fill="#5aa982"/>
+  <rect x="58" y="228" width="12" height="12" rx="6" fill="#7fb3d5" opacity=".7"/>
+  <rect x="80" y="230" width="82" height="7" rx="3.5" fill="#9fb3c2" opacity=".7"/>
+  <rect x="290" y="226" width="44" height="20" rx="10" fill="#eef2f5"/>
+  <circle cx="301" cy="236" r="7" fill="#b9c8d3"/>
+
+  <!-- observation path -->
+  <path d="M382 150c30 0 26-38 52-38" fill="none" stroke="url(#pcpt-accent)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <circle cx="398" cy="137" r="4" fill="#2f7fb5"/>
+  <circle cx="421" cy="118" r="4" fill="#7fb3d5"/>
+  <path d="M430 108l14 4-9 10" fill="none" stroke="#2f7fb5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- bound conversation -->
+  <rect x="444" y="64" width="156" height="172" rx="16" fill="#ffffff" stroke="#d7e6f0" stroke-width="2"/>
+  <rect x="444" y="64" width="156" height="44" rx="16" fill="#eef6fb"/>
+  <rect x="444" y="92" width="156" height="16" fill="#eef6fb"/>
+  <circle cx="462" cy="86" r="7" fill="#2f7fb5"/>
+  <rect x="476" y="82" width="82" height="8" rx="4" fill="#2f7fb5" opacity=".6"/>
+  <rect x="462" y="126" width="118" height="34" rx="10" fill="#eef6fb"/>
+  <rect x="474" y="134" width="66" height="7" rx="3.5" fill="#7fb3d5"/>
+  <rect x="474" y="146" width="92" height="7" rx="3.5" fill="#9fb3c2"/>
+  <rect x="470" y="176" width="112" height="30" rx="10" fill="#f3f8fb" stroke="#d7e6f0" stroke-width="1.5"/>
+  <rect x="482" y="184" width="44" height="6" rx="3" fill="#2f7fb5" opacity=".7"/>
+  <rect x="482" y="194" width="76" height="6" rx="3" fill="#9fb3c2"/>
+  <rect x="474" y="216" width="96" height="7" rx="3.5" fill="#e2edf4"/>
+</svg>

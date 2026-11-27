@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Perception">
+  <circle cx="18" cy="18" r="3.4" fill="#2f7fb5"/>
+  <path d="M11.2 11.2a9.6 9.6 0 0 0 0 13.6" fill="none" stroke="#2f7fb5" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M24.8 11.2a9.6 9.6 0 0 1 0 13.6" fill="none" stroke="#2f7fb5" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M14.2 14.2a5.4 5.4 0 0 0 0 7.6" fill="none" stroke="#7fb3d5" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M21.8 14.2a5.4 5.4 0 0 1 0 7.6" fill="none" stroke="#7fb3d5" stroke-width="2.1" stroke-linecap="round"/>
+  <circle cx="27.6" cy="8.6" r="1.8" fill="#2f7fb5"/>
+</svg>

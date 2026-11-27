@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Perception",
+    "description": "Wakes one bound session when a source observes something. Open Perception in the sidebar, bind a workspace and a session, then let the agent add sources through the perception skill. Observations arrive as ordinary messages; the page owns only the engine switch, interrupt mode, tick interval, and each source's switch. One workspace and one session at a time, and nothing runs before a binding.",
+    "detail": "plugin-docs/DETAIL.md"
+  }
+}

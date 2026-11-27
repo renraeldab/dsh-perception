@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+.dsh/
+*.tgz
+*.log
+
+# Local workspace instructions; not part of the published bundle.
+AGENTS.md
