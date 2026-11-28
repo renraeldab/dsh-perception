@@ -1,7 +1,7 @@
 {
   "name": "dsh-perception",
   "version": "0.2.1",
-  "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. The agent owns its sources and schedule, and decides what to do.",
+  "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. The agent owns its attention and schedule, and decides what to do.",
   "type": "module",
   "license": "MIT",
   "author": "renraeldab",

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Perception",
-    "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. Bind a workspace and session, then let the agent own its sources and schedule and decide what to do; observations arrive as ordinary messages.",
+    "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. Bind a workspace and session, then let the agent own its attention and schedule, and decide what to do; updates arrive as ordinary messages.",
     "detail": "plugin-docs/DETAIL.md"
   }
 }

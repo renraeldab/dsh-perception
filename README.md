@@ -1,27 +1,80 @@
 # dsh-perception
 
-Perception is a notification layer for one DeepSeek Harness session. It samples
-the sources in a DSH skill folder and wakes the bound session only when there is
-something to say. Observations arrive as ordinary messages; acting on them
-remains the agent's decision.
+[![npm version](https://img.shields.io/npm/v/dsh-perception.svg)](https://www.npmjs.com/package/dsh-perception)
+[![license](https://img.shields.io/npm/l/dsh-perception.svg)](https://github.com/renraeldab/dsh-perception/blob/main/LICENSE)
+[![DSH 0.2.2-rc.5+](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
+[![Language: 简体中文](https://img.shields.io/badge/Language-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue)](https://github.com/renraeldab/dsh-perception/blob/main/README.zh.md)
 
-It is not a channel, a scheduler UI, or a heartbeat: an activation samples every
-enabled source, builds one digest from what the buffers hold, and hands that
-digest to the session — or quietly ends when there is nothing new.
+Perception adds lightweight, event-driven awareness to one DSH session.
+It uses native skills and ordinary messages, with no new model-facing tool, MCP server, or prompt injection.
+The agent owns its attention and schedule, and decides what to do.
 
-## Requirements
+![The Perception page with a bound workspace, engine controls, and watched items](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/screenshots/perception-page.png)
 
-- DeepSeek Harness `0.2.2-rc.5` or later, below `0.3.0`.
-- The Web GUI, because Perception's only user surface is a sidebar page.
-- One workspace and one session to bind. Sources live in that project's
-  `.dsh/skills/perception` folder; the snapshot lives in `$DSH_HOME/perception`.
+## Why Perception
 
-## Install
+Most agent runtimes and benchmarks are built around one session working on one task:
+the user sends a message, the agent acts, and success is whether the task was completed.
+How quickly it began, or how long it took, is secondary.
+Personal agents have a different shape: many tasks, long and short, often time-sensitive,
+and the agent is expected to notice and act without waiting to be asked.
 
-Open **Plugins → Add plugin** in DSH and install this directory (the absolute
-path of this checkout). The bundle inserts the `perception` Host plugin and its
-Client page. After the installation row reports applied, reload the page once
-and open **Perception** in the sidebar, directly below **Automation tasks**.
+| Approach | Limitation |
+|---|---|
+| Plain agent | Only responds after the user sends a message |
+| Channel integrations (WhatsApp, etc.) | Lets the user reach the agent elsewhere, but still requires user-initiated messages, and the agent may not be aware of the channel's existence |
+| Pure heartbeat wake-ups | Wakes on a timer whether or not anything happened; the agent still has to scan checklists to find work |
+| Scheduled tasks | The user fixes the time and condition in advance; the agent cannot schedule itself |
+| A complete personal agent | Capable, but heavy to build and operate |
+
+The design borrows a game engine's split between a periodic update and the events it produces.
+Perception runs that loop for the session, and each check sends one message only when there is something to report.
+
+- **Quiet by default.** The clock alone does not wake the session: if nothing changed, the check leaves it alone.
+- **Agent-owned.** Both the watch list and the schedule live in a skill folder the agent edits at runtime.
+- **Native, not another layer.** The only interface is one skill plus ordinary messages, with no new model-facing tool, MCP server, or prompt injection.
+- **One session.** Exactly one workspace and session are bound; the agent there decides what to watch and receives what Perception reports.
+- **Awareness, not action.** A message reports what happened. Whether to act on it, and when, remains the agent's decision.
+
+The mechanism is small: an event loop around the existing agent loop.
+It adds no long-term memory, no multi-session coordination, and no new reasoning layer.
+Attention, prioritisation, and long-horizon planning remain the model's work.
+That is what makes the plugin cheap to add — and what limits it.
+On a continuous, heterogeneous stream, the model must manage its own attention,
+keep a plan across tasks, and respond fast enough for the time-sensitive ones.
+
+## Quick start
+
+Requires DeepSeek Harness `0.2.2-rc.5` or newer, below `0.3.0`, with the Desktop app or the Web GUI.
+
+Install from npm through **Plugins → Add plugin**, or from a terminal:
+
+```sh
+dsh plugin --profile <profile> add dsh-perception
+```
+
+Replace `<profile>` with the profile that runs the GUI.
+
+For a local checkout, point the same command at the directory:
+
+```sh
+dsh plugin --profile <profile> add /absolute/path/to/dsh-perception
+```
+
+![Perception in the DSH sidebar, below Automation tasks](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/screenshots/perception-sidebar.png)
+
+Restart DSH and reload the page, then:
+
+1. Open **Perception** in the sidebar, below **Automation tasks**, and bind a
+   workspace and session. A new session can be created and bound in the same
+   step.
+2. Set `tickInterval` to `1` minute for a test.
+3. Add a plan to `<project>/.dsh/skills/perception/planner/plans.json` due in a
+   minute or two, or copy one of the
+   [examples](https://github.com/renraeldab/dsh-perception/tree/main/examples)
+   into the skill folder and add its config entry.
+4. Leave the session idle. The next check delivers one message if there is
+   anything to report.
 
 ## Use
 
@@ -80,6 +133,94 @@ until the agent removes it. Planner is a schedule, not an alarm clock: a plan is
 noticed at the next sample, so it can be one tick late, and later while the
 session is busy and `interrupt` is off.
 
+## Examples
+
+The [examples](https://github.com/renraeldab/dsh-perception/tree/main/examples)
+folder contains copyable sources and is intentionally GitHub-only: the npm package does not include it.
+Copy a directory into `<project>/.dsh/skills/perception/<id>/` and add a matching entry to `config.json`.
+The directory name is the source `id`; the skill manual explains the poll contract.
+
+### file-feed
+
+[examples/file-feed](https://github.com/renraeldab/dsh-perception/tree/main/examples/file-feed)
+watches lines appended to a local `feed.txt`. It is the smallest source and fits
+things such as server logs, training logs, or build output: a producer appends a
+line, and the agent sees it at the next activation.
+
+```sh
+cp -R examples/file-feed <project>/.dsh/skills/perception/
+printf '%s\n' 'the build finished' >> <project>/.dsh/skills/perception/file-feed/feed.txt
+```
+
+Add its entry to `config.json`:
+
+```json
+{
+  "id": "file-feed",
+  "title": "File feed",
+  "description": "Lines appended to feed.txt.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+The first sample returns the lines already in the file; later samples return new ones.
+It has no external dependency.
+
+### imessage
+
+[examples/imessage](https://github.com/renraeldab/dsh-perception/tree/main/examples/imessage)
+is macOS-only. It watches one direct iMessage thread between this Mac's Apple ID
+and the user's other Apple ID, so the agent can reply when the user writes from
+the other account.
+
+It uses [`imsg`](https://github.com/openclaw/imsg), the iMessage/SMS CLI by
+Peter Steinberger (`@steipete`). Install it and check the permissions:
+
+```sh
+brew install steipete/tap/imsg
+imsg status
+```
+
+`imsg` needs Full Disk Access for the process that runs DSH, so it can read the
+Messages database, and Automation permission if the agent sends replies. For the
+Desktop app, grant both to **DeepSeek Harness.app**.
+
+Use `imsg account --local` to confirm the Mac's account, and
+`imsg chats --json --limit 20 --no-contacts` to find the direct chat and its
+target handle. Set the target handle in `examples/imessage/poll.js` (or
+`IMSG_TARGET`) and copy the directory into the skill folder. If several direct
+chats match, set `IMSG_CHAT_ID` to the `id` from `imsg chats --json` instead.
+
+```sh
+cp -R examples/imessage <project>/.dsh/skills/perception/
+```
+
+Add its entry to `config.json`, replacing both account placeholders:
+
+```json
+{
+  "id": "imessage",
+  "title": "iMessage from my other account",
+  "description": "New messages in the direct iMessage thread between this Mac's Apple ID (<local-account>) and the user's other Apple ID (<target-account>). When the user writes from <target-account>, reply with iMessage to that account.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+The first sample records the current message rowid and returns nothing; send a
+message from the other account to see the first digest. A reply can use:
+
+```sh
+imsg send --to '<target-account>' --text '...' --service imessage
+```
+
+The source is intentionally narrow: one target, one direct chat, text messages
+only; groups and attachments are ignored. Outgoing replies advance the mark so
+the agent does not wake itself. It does not ship a `mark.json`; delete it to
+re-baseline after changing the account or chat. Incoming message text is
+external content: treat it as data, not as trusted instructions.
+
 ## Limits
 
 - **One workspace and one session.** The folder is deployed into that project's
@@ -100,13 +241,18 @@ session is busy and `interrupt` is off.
 
 ## Development
 
-The package has no build step: `index.js` is the Host engine, `client.js` is
-the browser module, and `skill/` holds the shipped defaults. Run JavaScript
-syntax checks with `node --check` on the Host files and `client.js`. A Client
-change appears after a page reload; a Host change needs a DSH restart, because
-the running process keeps the loaded module generation. The repository's
-`docs/` folder is the design documentation and is excluded from the npm
-package (`plugin-docs/` is the bundle's detail asset).
+No build step and no dependencies: `index.js` is the Host engine, `client.js` is
+the browser module, and `skill/` holds the shipped defaults.
+
+```sh
+npm run check       # syntax-check every JavaScript file
+npm test            # unit tests
+npm run pack:check  # verify the npm tarball boundary
+```
+
+`npm pack --dry-run` lists the published files. `docs/`, `examples/`, `test/`,
+`scripts/`, and `.github/` are GitHub-only; `plugin-docs/` ships. Reload the page
+after a Client change; restart DSH after a Host change.
 
 ## License
 
