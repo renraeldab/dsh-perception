@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Perception",
-    "description": "Wakes one bound session when a source observes something. Open Perception in the sidebar, bind a workspace and a session, then let the agent add sources through the perception skill. Observations arrive as ordinary messages; the page owns only the engine switch, interrupt mode, tick interval, and each source's switch. One workspace and one session at a time, and nothing runs before a binding.",
+    "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. Bind a workspace and session, then let the agent own its sources and schedule and decide what to do; observations arrive as ordinary messages.",
     "detail": "plugin-docs/DETAIL.md"
   }
 }
