@@ -1,9 +1,18 @@
 {
   "name": "dsh-perception",
-  "version": "0.2.0",
-  "description": "A notification layer for one DSH session: samples skill sources and wakes the bound agent only when something happened.",
+  "version": "0.2.1",
+  "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. The agent owns its sources and schedule, and decides what to do.",
   "type": "module",
   "license": "MIT",
+  "author": "renraeldab",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renraeldab/dsh-perception.git"
+  },
+  "homepage": "https://github.com/renraeldab/dsh-perception#readme",
+  "bugs": {
+    "url": "https://github.com/renraeldab/dsh-perception/issues"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -31,6 +40,11 @@
     "LICENSE",
     "plugin-docs"
   ],
+  "scripts": {
+    "check": "node scripts/check-syntax.js",
+    "test": "node --test",
+    "pack:check": "node scripts/check-package.js"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
