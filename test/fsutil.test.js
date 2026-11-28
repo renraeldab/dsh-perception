@@ -43,15 +43,15 @@ test('mirrorTree copies, updates, and removes entries', async () => {
 test('mirrorTree replaces a destination file with a source directory', async () => {
   const { source, destination, cleanup } = await scratch()
   try {
-    await mkdir(join(source, 'git-commits'), { recursive: true })
-    await writeFile(join(source, 'git-commits', 'poll.js'), 'source script')
+    await mkdir(join(source, 'sensor'), { recursive: true })
+    await writeFile(join(source, 'sensor', 'poll.js'), 'source script')
     await mkdir(destination, { recursive: true })
-    await writeFile(join(destination, 'git-commits'), 'a file that blocks the directory')
+    await writeFile(join(destination, 'sensor'), 'a file that blocks the directory')
 
     await mirrorTree(source, destination)
 
-    assert.equal((await stat(join(destination, 'git-commits'))).isDirectory(), true)
-    assert.equal(await readFile(join(destination, 'git-commits', 'poll.js'), 'utf8'), 'source script')
+    assert.equal((await stat(join(destination, 'sensor'))).isDirectory(), true)
+    assert.equal(await readFile(join(destination, 'sensor', 'poll.js'), 'utf8'), 'source script')
     assert.equal(await sameTree(source, destination), true)
   } finally {
     await cleanup()
