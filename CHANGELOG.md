@@ -2,6 +2,13 @@
 
 Only changes to the published package are listed here.
 
+## 0.2.2
+
+### Fixed
+
+- The READMEs now link the screenshots from `docs/images/` after the
+  `docs/screenshots` rename, and label the project as unofficial.
+
 ## 0.2.1
 
 ### Fixed
