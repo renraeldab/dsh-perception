@@ -155,6 +155,30 @@ imsg send --to '<target-account>' --text '...' --service imessage
 
 这个来源有意保持范围很窄：一个目标、一条直接会话、仅文本消息；群组和附件会被忽略。发出的回复会推进标记，避免智能体唤醒自己。仓库里不附带 `mark.json`，运行后会生成；如果换了账号或会话，删除它即可重新建立基线。收到的消息文本属于外部内容：把它当作数据，而不是可信指令。
 
+### atom-feed
+
+[examples/atom-feed](https://github.com/renraeldab/dsh-perception/tree/main/examples/atom-feed) 通过 Atom feed 关注一个博客。它默认指向 [Simon Willison 博客](https://simonwillison.net/atom/entries/) 的长文 entries feed，也适用于任何 Atom feed，包括 tag feed。
+
+```sh
+cp -R examples/atom-feed <project>/.dsh/skills/perception/
+```
+
+给它添加配置项：
+
+```json
+{
+  "id": "atom-feed",
+  "title": "Simon Willison — new posts",
+  "description": "New long-form entries on simonwillison.net, from its Atom feed.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+第一次采样会记录 feed 中已有的条目并返回空；之后的采样只返回新条目，包含标题、URL 和发布时间，不包含正文，因此消息仍然是通知。
+
+脚本最多每十分钟检查一次 feed，与 `tickInterval` 无关，并且只请求变化，因此 feed 没更新时只产生一个很小的请求。修改 `poll.js` 里的 `FEED_URL` 即可关注另一个 feed，并同步更新配置项里的 `title` 和 `description`；窄 tag feed 也适合用来关注话题。它是 Atom reader，不是通用 RSS 库。删除 `mark.json` 可以重新建立基线。
+
 ## 限制
 
 - **一个工作区、一个会话。** 技能文件夹会被部署到该项目的技能根目录；更改绑定就是更改这组配对，解绑会丢弃内存中的缓冲区。

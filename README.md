@@ -221,6 +221,40 @@ the agent does not wake itself. It does not ship a `mark.json`; delete it to
 re-baseline after changing the account or chat. Incoming message text is
 external content: treat it as data, not as trusted instructions.
 
+### atom-feed
+
+[examples/atom-feed](https://github.com/renraeldab/dsh-perception/tree/main/examples/atom-feed)
+follows a blog through its Atom feed. It ships pointed at the long-form entries
+of [Simon Willison's Weblog](https://simonwillison.net/atom/entries/), and the
+same script works for any Atom feed, including a tag feed.
+
+```sh
+cp -R examples/atom-feed <project>/.dsh/skills/perception/
+```
+
+Add its entry to `config.json`:
+
+```json
+{
+  "id": "atom-feed",
+  "title": "Simon Willison — new posts",
+  "description": "New long-form entries on simonwillison.net, from its Atom feed.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+The first sample records the entries already in the feed and returns nothing.
+Later samples return only new entries, with their title, URL, and publish time;
+the post body is not included, so the message stays a notification.
+
+The script checks the feed at most once every ten minutes, independent of
+`tickInterval`, and asks for changes only, so an unchanged feed costs one small
+request. Change `FEED_URL` in `poll.js` to follow another feed, and update the
+entry's `title` and `description`; a narrow tag feed is a good way to follow a
+topic. It is an Atom reader, not a general RSS library. Delete `mark.json` to
+re-baseline.
+
 ## Limits
 
 - **One workspace and one session.** The folder is deployed into that project's
