@@ -7,7 +7,9 @@
 
 Perception 为一个 DSH 会话提供轻量、事件驱动的感知。它使用原生技能和普通消息，不新增面向模型的工具或 MCP 服务，也不做提示注入。智能体自己决定关注什么、如何安排日程，以及接下来做什么。
 
-![绑定了工作区、显示引擎控制和关注项的 Perception 页面](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/screenshots/perception-page.png)
+> **非官方社区项目。** 由 [renraeldab](https://github.com/renraeldab) 独立开发和维护，与 DeepSeek 无隶属或背书关系。
+
+![绑定了工作区、显示引擎控制和关注项的 Perception 页面](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/images/perception-page.png)
 
 ## 为什么需要 Perception
 
@@ -22,6 +24,8 @@ Perception 为一个 DSH 会话提供轻量、事件驱动的感知。它使用�
 | 完整的个人智能体 | 能力强，但构建和运行都很重 |
 
 这个设计借用了游戏引擎的思路：把周期性更新与它产生的事件分开。Perception 为会话运行这个循环，每次检查只在有内容需要报告时发送一条消息。
+
+![两个循环：Host engine 的 event loop 负责 reconcile skill folder、sample 各个 source，并向绑定的 session 投递一条消息——空闲时作为普通消息投送，忙时作为 steering 注入；随后 session 的 agent loop 决定做什么，并编辑 skill folder](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/images/engine-loop.svg)
 
 - **默认安静。** 仅靠定时器不会唤醒会话：如果什么都没变，这次检查不会打扰它。
 - **由智能体掌握。** 关注列表和日程都放在一个技能文件夹里，智能体可以在运行时编辑。
@@ -49,7 +53,7 @@ dsh plugin --profile <profile> add dsh-perception
 dsh plugin --profile <profile> add /absolute/path/to/dsh-perception
 ```
 
-![Perception 位于 DSH 侧边栏，在 Automation tasks 下方](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/screenshots/perception-sidebar.png)
+![Perception 位于 DSH 侧边栏，在 Automation tasks 下方](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/images/perception-sidebar.png)
 
 重启 DSH 并刷新页面，然后：
 

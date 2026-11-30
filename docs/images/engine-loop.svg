@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" role="img" aria-labelledby="figTitle figDesc">
+<title id="figTitle">The perception loop: an event loop in the host and an agent loop in the session</title>
+<desc id="figDesc">The host engine runs an event loop: reconcile the skill folder, sample the enabled sources, and deliver. Reconcile reads and rewrites the skill folder; sampling polls it; delivery sends one message to the bound DSH session, as a normal message when the session is idle or as a steering injection when it is busy. The agent loop in the session receives the message, decides what to do, acts with its usual tools, and edits the skill folder, closing the outer loop.</desc>
+<defs>
+<marker id="ah-g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#64748b"/></marker>
+<marker id="ah-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#4d6bfe"/></marker>
+<marker id="ah-s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#64748b"/></marker>
+</defs>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="999" height="559" rx="16" fill="#ffffff" stroke="#e5e7eb"/>
+<g transform="translate(0,-40)">
+<rect x="30" y="80" width="580" height="270" rx="14" fill="#fbfcff" stroke="#c7d2fe" stroke-width="1.4"/>
+<text x="55" y="112" font-size="16" font-weight="650" fill="#111827" text-anchor="start">Host engine</text>
+<text x="55" y="130" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">event loop</text>
+<rect x="330" y="145" width="260" height="30" rx="15" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+<circle cx="349" cy="160" r="6.5" fill="none" stroke="#4d6bfe" stroke-width="1.4"/>
+<path d="M349 156 V160 H352" fill="none" stroke="#4d6bfe" stroke-width="1.4" stroke-linecap="round"/>
+<text x="363" y="164" font-size="11.5" font-weight="400" fill="#3b4fd8" text-anchor="start">tickInterval 1–120 min (default 2)</text>
+<rect x="55" y="230" width="170" height="90" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="71" y="256" font-size="14" font-weight="600" fill="#111827" text-anchor="start">Reconcile</text>
+<text x="71" y="280" font-size="11.5" font-weight="400" fill="#6b7280" text-anchor="start">judge &amp; repair the folder</text>
+<rect x="250" y="230" width="170" height="90" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="266" y="256" font-size="14" font-weight="600" fill="#111827" text-anchor="start">Sample</text>
+<text x="266" y="280" font-size="11.5" font-weight="400" fill="#6b7280" text-anchor="start">run each source's poll()</text>
+<text x="266" y="297" font-size="11.5" font-weight="400" fill="#6b7280" text-anchor="start">once per activation</text>
+<rect x="445" y="230" width="140" height="90" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<text x="461" y="256" font-size="14" font-weight="600" fill="#111827" text-anchor="start">Deliver</text>
+<text x="461" y="280" font-size="11.5" font-weight="400" fill="#6b7280" text-anchor="start">one message, only</text>
+<text x="461" y="297" font-size="11.5" font-weight="400" fill="#6b7280" text-anchor="start">when there is news</text>
+<path d="M225 275 H248" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-g)"/>
+<path d="M420 275 H443" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-g)"/>
+<path d="M515 228 V195 H140 V228" fill="none" stroke="#4d6bfe" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-a)"/>
+<text x="327" y="214" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="middle">next activation</text>
+<rect x="660" y="80" width="310" height="270" rx="14" fill="#ffffff" stroke="#dbe1ea" stroke-width="1.4"/>
+<text x="680" y="112" font-size="15" font-weight="600" fill="#111827" text-anchor="start">Bound DSH session</text>
+<text x="680" y="130" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">agent loop</text>
+<rect x="678" y="188" width="274" height="72" rx="9" fill="#f5f7ff" stroke="#e0e6ff" stroke-width="1"/>
+<text x="696" y="210" font-size="12.5" font-weight="600" fill="#3b4fd8" text-anchor="start">one message arrives</text>
+<text x="696" y="230" font-size="11.2" font-weight="400" fill="#6b7280" text-anchor="start">a normal message when idle</text>
+<text x="696" y="246" font-size="11.2" font-weight="400" fill="#6b7280" text-anchor="start">a steering injection when busy</text>
+<text x="680" y="288" font-size="11.5" font-weight="400" fill="#111827" text-anchor="start">the agent decides what to do</text>
+<text x="680" y="312" font-size="11.5" font-weight="400" fill="#111827" text-anchor="start">it acts with its usual tools</text>
+<rect x="320" y="420" width="380" height="150" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="340" y="450" font-size="15" font-weight="600" fill="#111827" text-anchor="start">Skill folder</text>
+<text x="340" y="468" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">agent-owned</text>
+<rect x="340" y="482" width="160" height="28" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+<text x="352" y="501" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">SKILL.md</text>
+<rect x="512" y="482" width="160" height="28" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+<text x="524" y="501" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">config.json</text>
+<rect x="340" y="520" width="160" height="28" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+<text x="352" y="539" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">planner/plans.json</text>
+<rect x="512" y="520" width="160" height="28" rx="7" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+<text x="524" y="539" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">&lt;source&gt;/poll.js</text>
+<path d="M140 320 L345 420" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-start="url(#ah-g)" marker-end="url(#ah-g)"/>
+<path d="M410 420 V322" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-g)"/>
+<text x="422" y="390" font-size="10.8" font-weight="400" fill="#6b7280" text-anchor="start">poll()</text>
+<path d="M585 275 H630 V200 H657" fill="none" stroke="#4d6bfe" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah-a)"/>
+<path d="M670 350 V416" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#ah-g)"/>
+<text x="680" y="390" font-size="10.8" font-weight="400" fill="#6b7280" text-anchor="start">edits sources, plans, settings</text>
+</g></g></svg>

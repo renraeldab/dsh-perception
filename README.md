@@ -9,7 +9,9 @@ Perception adds lightweight, event-driven awareness to one DSH session.
 It uses native skills and ordinary messages, with no new model-facing tool, MCP server, or prompt injection.
 The agent owns its attention and schedule, and decides what to do.
 
-![The Perception page with a bound workspace, engine controls, and watched items](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/screenshots/perception-page.png)
+> **Unofficial community project.** Independently developed and maintained by [renraeldab](https://github.com/renraeldab). Not affiliated with or endorsed by DeepSeek.
+
+![The Perception page with a bound workspace, engine controls, and watched items](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/images/perception-page.png)
 
 ## Why Perception
 
@@ -29,6 +31,8 @@ and the agent is expected to notice and act without waiting to be asked.
 
 The design borrows a game engine's split between a periodic update and the events it produces.
 Perception runs that loop for the session, and each check sends one message only when there is something to report.
+
+![Two loops: the host engine's event loop reconciles the skill folder, samples the sources, and delivers one message to the bound session, as a normal message when idle or a steering injection when busy; the session's agent loop then decides what to do and edits the skill folder](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/images/engine-loop.svg)
 
 - **Quiet by default.** The clock alone does not wake the session: if nothing changed, the check leaves it alone.
 - **Agent-owned.** Both the watch list and the schedule live in a skill folder the agent edits at runtime.
@@ -61,7 +65,7 @@ For a local checkout, point the same command at the directory:
 dsh plugin --profile <profile> add /absolute/path/to/dsh-perception
 ```
 
-![Perception in the DSH sidebar, below Automation tasks](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/screenshots/perception-sidebar.png)
+![Perception in the DSH sidebar, below Automation tasks](https://raw.githubusercontent.com/renraeldab/dsh-perception/main/docs/images/perception-sidebar.png)
 
 Restart DSH and reload the page, then:
 
