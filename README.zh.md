@@ -1,9 +1,15 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/renraeldab/dsh-perception/main/assets/icon-180.png" width="96" height="96" alt="dsh-perception 图标" />
+
 # dsh-perception
 
 [![npm version](https://img.shields.io/npm/v/dsh-perception.svg)](https://www.npmjs.com/package/dsh-perception)
 [![license](https://img.shields.io/npm/l/dsh-perception.svg)](https://github.com/renraeldab/dsh-perception/blob/main/LICENSE)
 [![DSH 0.2.2-rc.5+](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Language: English](https://img.shields.io/badge/Language-English-blue)](https://github.com/renraeldab/dsh-perception/blob/main/README.md)
+
+</div>
 
 Perception 为一个 DSH 会话提供轻量、事件驱动的感知。它使用原生技能和普通消息，不新增面向模型的工具或 MCP 服务，也不做提示注入。智能体自己决定关注什么、如何安排日程，以及接下来做什么。
 
