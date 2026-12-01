@@ -183,6 +183,32 @@ cp -R examples/atom-feed <project>/.dsh/skills/perception/
 
 脚本最多每十分钟检查一次 feed，与 `tickInterval` 无关，并且只请求变化，因此 feed 没更新时只产生一个很小的请求。修改 `poll.js` 里的 `FEED_URL` 即可关注另一个 feed，并同步更新配置项里的 `title` 和 `description`；窄 tag feed 也适合用来关注话题。它是 Atom reader，不是通用 RSS 库。删除 `mark.json` 可以重新建立基线。
 
+### zhihu-question
+
+[examples/zhihu-question](https://github.com/renraeldab/dsh-perception/tree/main/examples/zhihu-question) 在问题活跃时临时关注一个知乎问题。早上只有四个回答的问题，晚上可能就有八个；这个来源报告上次检查之后出现的新回答，包含作者、一小段摘要和链接。
+
+检查在 [ego browser](https://lite.ego.app/) 中运行；需要安装并运行 ego lite，并确保 `ego-browser` 在 `PATH` 中。它使用用户已经登录的浏览器配置，如果页面要求登录，先在 ego 里登录一次知乎。
+
+```sh
+cp -R examples/zhihu-question <project>/.dsh/skills/perception/
+```
+
+把 `poll.js` 里的占位问题 URL（或环境变量 `ZHIHU_QUESTION_URL`）换成要关注的问题，然后添加配置项：
+
+```json
+{
+  "id": "zhihu-question",
+  "title": "Zhihu question — new answers",
+  "description": "New answers on one Zhihu question, checked at most once every two hours.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+第一次采样会记录页面上已有的回答并返回空；之后的采样只返回新回答，每次最多三条。
+
+页面最多每两小时读取一次，与 `tickInterval` 无关；可以调大 `ZHIHU_MIN_INTERVAL_MS` 进一步降低频率。它只读最新回答的第一屏，不滚动、不翻页，因此适合回答不多的问题，而不是热门问题。问题安静下来后移除这个来源；删除 `mark.json` 可以重新建立基线。
+
 ## 限制
 
 - **一个工作区、一个会话。** 技能文件夹会被部署到该项目的技能根目录；更改绑定就是更改这组配对，解绑会丢弃内存中的缓冲区。

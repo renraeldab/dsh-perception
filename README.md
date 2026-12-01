@@ -259,6 +259,43 @@ entry's `title` and `description`; a narrow tag feed is a good way to follow a
 topic. It is an Atom reader, not a general RSS library. Delete `mark.json` to
 re-baseline.
 
+### zhihu-question
+
+[examples/zhihu-question](https://github.com/renraeldab/dsh-perception/tree/main/examples/zhihu-question)
+follows one Zhihu question while it is active. A question that had four answers
+in the morning can have eight in the evening; the source reports the answers
+that appeared since the last check, with the author, a short excerpt, and a link.
+
+The check runs in [ego browser](https://lite.ego.app/), which must be installed
+and running, with `ego-browser` on `PATH`. It uses the browser profile the user
+is already signed in with; sign in to Zhihu there once if the page asks.
+
+```sh
+cp -R examples/zhihu-question <project>/.dsh/skills/perception/
+```
+
+Replace the placeholder question URL in `poll.js` (or set
+`ZHIHU_QUESTION_URL`) with the question to follow, then add its entry:
+
+```json
+{
+  "id": "zhihu-question",
+  "title": "Zhihu question — new answers",
+  "description": "New answers on one Zhihu question, checked at most once every two hours.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+The first sample records the answers already shown and returns nothing. Later
+samples return only new answers, up to three per check.
+
+The page is read at most once every two hours, independent of `tickInterval`;
+raise `ZHIHU_MIN_INTERVAL_MS` to slow it down further. It reads the first screen
+of the newest answers and does not scroll or paginate, so it suits a question
+with a handful of answers rather than a busy one. Remove the source when the
+question goes quiet, or delete `mark.json` to re-baseline.
+
 ## Limits
 
 - **One workspace and one session.** The folder is deployed into that project's
