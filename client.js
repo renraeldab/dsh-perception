@@ -101,6 +101,7 @@ window.__ModuleLoader__.load({
       errorInternal: 'The Host could not complete the request.',
       errorDisposed: 'Perception is shutting down.',
       errorInvalidRequest: 'The page sent an incomplete request.',
+      errorUntrusted: 'The Host did not admit this request.',
       errorCreateSession: 'Could not create a session in this workspace.',
       errorOpenSession: 'Could not open the bound session.',
     }
@@ -183,6 +184,7 @@ window.__ModuleLoader__.load({
       errorInternal: 'Host 无法完成这个请求。',
       errorDisposed: '感知正在关闭。',
       errorInvalidRequest: '页面发出的请求不完整。',
+      errorUntrusted: 'Host 没有接受这个请求。',
       errorCreateSession: '无法在这个工作区创建会话。',
       errorOpenSession: '无法打开绑定的会话。',
     }
@@ -317,6 +319,7 @@ window.__ModuleLoader__.load({
       'transport': 'errorTransport',
       'disposed': 'errorDisposed',
       'invalid-request': 'errorInvalidRequest',
+      'untrusted-request': 'errorUntrusted',
     }
 
     /** Localize a failure the Host named, falling back to its own sentence. */
