@@ -208,8 +208,11 @@ export class PerceptionEngine {
     }
   }
 
-  /** Write the pair and the switch. */
-  async persist() {
+  /**
+   * Write the pair and the switch.
+   * @param {boolean} [switchOn] - the switch to save; the runtime state by default.
+   */
+  async persist(switchOn = this.enabled) {
     const payload = {
       version: 1,
       pair: this.pair === null
@@ -219,7 +222,7 @@ export class PerceptionEngine {
             workspacePath: this.pair.workspacePath,
             sessionId: this.pair.sessionId,
           },
-      enabled: this.enabled,
+      enabled: switchOn,
     }
     await writeJsonAtomic(this.statePath, payload).catch((error) => {
       this.log.warn(`perception: could not save state: ${String(error)}`)
@@ -523,7 +526,8 @@ export class PerceptionEngine {
       // phase boundary check, so the close is finished here.
       if (this.lost) await this.losePairCleanup()
       this.rejectQueues(new PerceptionError('engine-stopped', 'The engine stopped before taking the request'))
-      await this.persist()
+      // Disposal writes the switch it keeps; a disable has already written off.
+      if (!this.disposed) await this.persist()
       this.resolveStopWaiters()
     }
   }
@@ -1222,6 +1226,9 @@ export class PerceptionEngine {
 
   /** Remove timers, children, and the loop; called when the plugin unloads. */
   async dispose() {
+    // The Host is unloading, not the user turning the engine off: keep the
+    // switch the user left, unless a disable is already in flight.
+    const keepSwitch = this.enabled && !this.closing
     this.disposed = true
     this.enabled = false
     this.closing = false
@@ -1231,7 +1238,7 @@ export class PerceptionEngine {
     for (const child of this.children) child.kill('SIGKILL')
     this.children.clear()
     this.rejectQueues(new PerceptionError('disposed', 'Perception is shutting down'))
-    await this.persist()
+    await this.persist(keepSwitch)
     // Give the loop a chance to observe the flags; do not block plugin unload forever.
     await Promise.race([this.loopPromise ?? Promise.resolve(), delay(2_000)])
   }
