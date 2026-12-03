@@ -2,6 +2,21 @@
 
 Only changes to the published package are listed here.
 
+## 0.2.3
+
+### Fixed
+
+- The panel routes now require the Host's Connection admission; a request
+  without a valid browser session can no longer read the engine state or send
+  it a command.
+- Closing the Host no longer turns the engine switch off: `state.json` keeps
+  the user's choice, so an engine that was on resumes on the next start.
+
+### Documentation
+
+- Both READMEs now show the project icon in the header and document the
+  `zhihu-question` example.
+
 ## 0.2.2
 
 ### Fixed
