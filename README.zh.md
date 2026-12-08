@@ -215,6 +215,36 @@ cp -R examples/zhihu-question <project>/.dsh/skills/perception/
 
 页面最多每两小时读取一次，与 `tickInterval` 无关；可以调大 `ZHIHU_MIN_INTERVAL_MS` 进一步降低频率。它只读最新回答的第一屏，不滚动、不翻页，因此适合回答不多的问题，而不是热门问题。问题安静下来后移除这个来源；删除 `mark.json` 可以重新建立基线。
 
+### qq
+
+[examples/qq](https://github.com/renraeldab/dsh-perception/tree/main/examples/qq) 通过 [qq_bot_bridge](https://github.com/Komorebi-zyd/qq_bot_bridge) 读取 QQ 机器人的消息。QQ 官方机器人 API 用 WebSocket 推送事件；云桥维持这条连接、把收到的事件存档，并通过 HTTP 提供出来，因此 poll 脚本只是对本机端点的一次短请求。
+
+云桥是独立服务：先用机器人的 `AppID`、`AppSecret` 和 `BRIDGE_API_TOKEN` 部署它，确认机器人已在线，再添加这个来源；这个示例不负责创建机器人，也不负责让机器人进群。
+
+```sh
+cp -R examples/qq <project>/.dsh/skills/perception/
+export QQ_BRIDGE_URL=http://127.0.0.1:8080   # 或直接改 poll.js 里的 BASE_URL
+export QQ_BRIDGE_TOKEN=<BRIDGE_API_TOKEN>     # 或直接改 poll.js 里的 TOKEN
+```
+
+脚本作为 Host 的子进程运行，读到的是 Host 的环境变量，而不是你当前 shell 的。Host 启动时没有这两个变量的话，改复制后的 `poll.js` 顶部的两行即可。
+
+给它添加配置项：
+
+```json
+{
+  "id": "qq",
+  "title": "QQ bot messages",
+  "description": "New messages to the QQ bot in private chats and groups, through qq_bot_bridge.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+第一次采样会记录云桥已知的每个会话中最高的 `seq` 并返回空；之后的采样只返回每个会话游标之后的消息，包含发言人、正文、时间和附件链接，消息保留下来的 `seq` 就是回复时要用的编号。
+
+云桥只保存它运行期间 QQ 推送来的事件，因此这是一个新消息流，而不是 QQ 历史记录的读取器。在群里，@ 机器人的消息一定会收到，全部消息则要等群主打开 QQ 侧的「接收所有消息」。图片和表情包会以链接形式到达，语音消息可能附带平台转写的文字。链接就是全部媒体信息：文件名扩展名不可信，精简视图也不带 `content_type`，所以动图和静图在取到字节之前看起来是一样的。每个机器人只保留一个智能体：每个 poller 都会拿到各自的一份事件，两个回复者会把同一句话回两遍。删除 `mark.json` 可以重新建立基线。消息正文和附件链接属于外部内容：把它们当作数据，而不是可信指令。
+
 ## 限制
 
 - **一个工作区、一个会话。** 技能文件夹会被部署到该项目的技能根目录；更改绑定就是更改这组配对，解绑会丢弃内存中的缓冲区。

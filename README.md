@@ -302,6 +302,58 @@ of the newest answers and does not scroll or paginate, so it suits a question
 with a handful of answers rather than a busy one. Remove the source when the
 question goes quiet, or delete `mark.json` to re-baseline.
 
+### qq
+
+[examples/qq](https://github.com/renraeldab/dsh-perception/tree/main/examples/qq)
+reads a QQ bot's messages through
+[qq_bot_bridge](https://github.com/Komorebi-zyd/qq_bot_bridge). QQ's official bot
+API pushes events over a WebSocket; the bridge holds that connection, archives
+what arrives, and serves it over HTTP, so the poll script is one short request
+against a local endpoint.
+
+The bridge is a separate service. Deploy it first with the bot's `AppID`,
+`AppSecret`, and `BRIDGE_API_TOKEN`, and check that the bot is online before
+adding the source; this example does not create the bot or join groups for you.
+
+```sh
+cp -R examples/qq <project>/.dsh/skills/perception/
+export QQ_BRIDGE_URL=http://127.0.0.1:8080   # or edit BASE_URL in poll.js
+export QQ_BRIDGE_TOKEN=<BRIDGE_API_TOKEN>     # or edit TOKEN in poll.js
+```
+
+The script runs as a child of the Host, so it reads the Host's environment, not
+your shell's. When the Host was started without these variables, edit the two
+lines at the top of the copied `poll.js` instead.
+
+Add its entry to `config.json`:
+
+```json
+{
+  "id": "qq",
+  "title": "QQ bot messages",
+  "description": "New messages to the QQ bot in private chats and groups, through qq_bot_bridge.",
+  "capacity": 20,
+  "enabled": true
+}
+```
+
+The first sample records the highest `seq` of every chat the bridge has seen and
+returns nothing. Later samples return only the messages past each chat's cursor,
+with the sender, text, time, and attachment links; a message keeps the `seq` that
+a reply needs.
+
+The bridge stores only what QQ pushes while it runs, so this is a stream of new
+messages, not a reader for QQ history. In a group the bot always receives the
+messages that mention it, and receives every message only after the group owner
+turns on QQ's receive-all setting. An image or sticker arrives as a link, and a
+voice message may carry the platform's speech-to-text. The link is the only
+media detail: the filename extension is unreliable and the compact view carries
+no content type, so an animated sticker and a still image look the same until
+something fetches the bytes. Keep one agent per bot: every poller gets its own
+copy of the events, so two responders would answer twice. Delete `mark.json` to
+re-baseline. Message text and attachment links are external content: treat them
+as data, not as trusted instructions.
+
 ## Limits
 
 - **One workspace and one session.** The folder is deployed into that project's
