@@ -3,14 +3,14 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { apply } from '../index.js'
+import { apply, inject } from '../index.js'
 
 function silentLogger() {
   return { debug() {}, info() {}, warn() {}, error() {} }
 }
 
 /** A Host context with just enough surface for the routes under test. */
-function host(connection) {
+function host() {
   const routes = new Map()
   const ctx = {
     logger: silentLogger,
@@ -18,7 +18,6 @@ function host(connection) {
       const dispose = fn()
       return typeof dispose === 'function' ? dispose : () => {}
     },
-    connection,
     webServer: {
       register(route) {
         routes.set(route.path, route)
@@ -33,11 +32,11 @@ function host(connection) {
 }
 
 /** Mount the Host half against an empty temporary DSH_HOME. */
-async function mount(connection) {
+async function mount() {
   const home = await mkdtemp(join(tmpdir(), 'perception-routes-'))
   const previous = process.env.DSH_HOME
   process.env.DSH_HOME = home
-  const { ctx, routes } = host(connection)
+  const { ctx, routes } = host()
   await apply(ctx)
   return {
     routes,
@@ -63,17 +62,6 @@ function recorder() {
   }
 }
 
-/** A node:http request whose body fails the test if it is ever read. */
-function unreadBodyRequest(headers) {
-  return {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...headers },
-    async *[Symbol.asyncIterator]() {
-      throw new Error('the body must not be read before admission')
-    },
-  }
-}
-
 /** A node:http request carrying one JSON body. */
 function jsonRequest(headers, body) {
   return {
@@ -87,27 +75,16 @@ function jsonRequest(headers, body) {
 
 const stateUrl = 'http://127.0.0.1:3080/perception/state'
 
-test('the state route refuses a request Connection rejects', async () => {
-  const seen = []
-  const mounted = await mount({
-    requestRejection(request) {
-      seen.push(request)
-      return 401
-    },
-  })
-  try {
-    const response = await mounted.routes.get('/perception/state')
-      .resource(new Request(stateUrl, { headers: { cookie: 'stale' } }))
-    assert.equal(response.status, 401)
-    assert.equal((await response.json()).ok, false)
-    assert.equal(seen.length, 1)
-  } finally {
-    await mounted.cleanup()
-  }
+// Route admission is the WebServer's: its registrations default to
+// `auth: 'required'`, so the bundle injects no Connection service and keeps no
+// admission helper of its own.
+test('the bundle asks for no Connection service', () => {
+  assert.deepEqual(inject, ['webServer', 'workspaceRegistry', 'sessionController', 'sessionPersistence'])
+  assert.equal(inject.includes('connection'), false)
 })
 
-test('the state route answers a request Connection admits', async () => {
-  const mounted = await mount({ requestRejection: () => undefined })
+test('the state route answers', async () => {
+  const mounted = await mount()
   try {
     const response = await mounted.routes.get('/perception/state').resource(new Request(stateUrl))
     assert.equal(response.status, 200)
@@ -119,51 +96,8 @@ test('the state route answers a request Connection admits', async () => {
   }
 })
 
-test('a composition without Connection refuses the routes', async () => {
-  const mounted = await mount(undefined)
-  try {
-    const state = await mounted.routes.get('/perception/state').resource(new Request(stateUrl))
-    assert.equal(state.status, 403)
-    const response = recorder()
-    await mounted.routes.get('/perception/request').handler(unreadBodyRequest({}), response)
-    assert.equal(response.statusCode, 403)
-  } finally {
-    await mounted.cleanup()
-  }
-})
-
-test('an in-process read skips admission because its caller already passed it', async () => {
-  let checks = 0
-  const mounted = await mount({
-    requestRejection() {
-      checks += 1
-      return 403
-    },
-  })
-  try {
-    const response = await mounted.routes.get('/perception/state')
-      .resource(new Request(stateUrl), { principal: { kind: 'owner' } })
-    assert.equal(response.status, 200)
-    assert.equal(checks, 0)
-  } finally {
-    await mounted.cleanup()
-  }
-})
-
-test('the request route refuses before it reads the body', async () => {
-  const mounted = await mount({ requestRejection: () => 403 })
-  try {
-    const response = recorder()
-    await mounted.routes.get('/perception/request').handler(unreadBodyRequest({ cookie: 'stale' }), response)
-    assert.equal(response.statusCode, 403)
-    assert.equal(JSON.parse(response.body).ok, false)
-  } finally {
-    await mounted.cleanup()
-  }
-})
-
-test('an admitted request still has to be a POST', async () => {
-  const mounted = await mount({ requestRejection: () => undefined })
+test('the request route still has to be a POST', async () => {
+  const mounted = await mount()
   try {
     const response = recorder()
     const request = { method: 'GET', headers: { 'content-type': 'application/json' } }
@@ -175,8 +109,8 @@ test('an admitted request still has to be a POST', async () => {
   }
 })
 
-test('an admitted request reaches the engine', async () => {
-  const mounted = await mount({ requestRejection: () => undefined })
+test('the request route reaches the engine', async () => {
+  const mounted = await mount()
   try {
     const response = recorder()
     const request = jsonRequest({}, JSON.stringify({ op: 'unbind' }))

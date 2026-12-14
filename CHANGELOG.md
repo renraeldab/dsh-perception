@@ -2,6 +2,25 @@
 
 Only changes to the published package are listed here.
 
+## 0.3.0
+
+### Changed
+
+- Requires DeepSeek Harness `0.3.0-rc.1` in the `0.3.x` line: `engines.dsh`
+  is now `>=0.3.0-rc.1 <0.4.0-0`, so earlier releases and every `0.4.0`
+  prerelease are refused instead of loaded untested.
+- The bundle no longer injects the `connection` service. DSH removed
+  `ctx.connection.requestRejection`, and its WebServer routes default to
+  `auth: 'required'`, so admission is the WebServer's job.
+
+### Fixed
+
+- Binding, the engine switch, the interrupt setting, the tick interval and the
+  source switches work again. The route helper called the removed
+  `requestRejection` method, so the Host answered every
+  `POST /perception/request` with `403 untrusted-request` while `GET
+  /perception/state` kept working.
+
 ## 0.2.3
 
 ### Fixed

@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-perception.svg)](https://www.npmjs.com/package/dsh-perception)
 [![license](https://img.shields.io/npm/l/dsh-perception.svg)](https://github.com/renraeldab/dsh-perception/blob/main/LICENSE)
-[![DSH 0.2.2-rc.5+](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Language: English](https://img.shields.io/badge/Language-English-blue)](https://github.com/renraeldab/dsh-perception/blob/main/README.md)
 
 </div>
@@ -43,7 +43,7 @@ Perception 为一个 DSH 会话提供轻量、事件驱动的感知。它使用�
 
 ## 快速开始
 
-需要 DeepSeek Harness `0.2.2-rc.5` 或更高版本（低于 `0.3.0`），并使用 Desktop 应用或 Web GUI。
+需要 DeepSeek Harness `0.3.0-rc.1` 或更高版本（限 `0.3.x` 线），并使用 Desktop 应用或 Web GUI。更早的版本会被拒绝加载，而不是未经测试地跑起来。
 
 通过 **Plugins → Add plugin** 从 npm 安装，或在终端执行：
 

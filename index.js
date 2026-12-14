@@ -1,6 +1,10 @@
 /**
  * Host half of the perception bundle: the engine, the state file, and the two
- * JSON routes the panel uses, both behind the Host's Connection checks.
+ * JSON routes the panel uses.
+ *
+ * Admission belongs to the WebServer: every route defaults to `auth:
+ * 'required'`, so a refused or unrelated peer never reaches these handlers and
+ * the bundle asks for no Connection service of its own.
  *
  * There is no model-facing tool and no prompt text. The interface to the agent
  * is the skill folder; the interface to the user is the panel.
@@ -11,10 +15,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
 import { PerceptionEngine, PerceptionError } from './src/engine.js'
-import { trustRejection } from './src/trust.js'
 
 /** Host services this bundle needs to serve a panel and address sessions. */
-export const inject = ['webServer', 'connection', 'workspaceRegistry', 'sessionController', 'sessionPersistence']
+export const inject = ['webServer', 'workspaceRegistry', 'sessionController', 'sessionPersistence']
 
 const PACKAGE_ROOT = dirname(fileURLToPath(import.meta.url))
 const MAX_BODY_BYTES = 64 * 1024
@@ -125,23 +128,10 @@ export async function apply(ctx) {
     res.end(JSON.stringify(value))
   }
 
-  // Connection is injected with this row, so every route request is admitted or
-  // refused before it can reach the engine.
-  const reject = (request) => trustRejection(ctx.connection, request, (error) => {
-    log.warn(`perception: Host admission failed: ${error instanceof Error ? error.message : String(error)}`)
-  })
-
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: '/perception/state',
-    resource: async (request, peer) => {
-      // An in-process read already carries the Peer its caller admitted.
-      if (peer === undefined || peer === null) {
-        const status = reject(request)
-        if (status !== undefined) {
-          return json({ ok: false, error: { code: 'untrusted-request', message: 'untrusted-request' } }, status)
-        }
-      }
+    resource: async () => {
       await ready
       return json(await engine.stateReport())
     },
@@ -151,11 +141,6 @@ export async function apply(ctx) {
     kind: 'exact',
     path: '/perception/request',
     handler: async (req, res) => {
-      const status = reject(req)
-      if (status !== undefined) {
-        send(res, status, { ok: false, error: { code: 'untrusted-request', message: 'untrusted-request' } })
-        return
-      }
       if (req.method !== 'POST') {
         res.statusCode = 405
         res.setHeader('allow', 'POST')

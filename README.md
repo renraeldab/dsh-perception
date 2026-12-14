@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-perception.svg)](https://www.npmjs.com/package/dsh-perception)
 [![license](https://img.shields.io/npm/l/dsh-perception.svg)](https://github.com/renraeldab/dsh-perception/blob/main/LICENSE)
-[![DSH 0.2.2-rc.5+](https://img.shields.io/badge/DSH-0.2.2--rc.5%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Language: 简体中文](https://img.shields.io/badge/Language-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue)](https://github.com/renraeldab/dsh-perception/blob/main/README.zh.md)
 
 </div>
@@ -55,7 +55,7 @@ keep a plan across tasks, and respond fast enough for the time-sensitive ones.
 
 ## Quick start
 
-Requires DeepSeek Harness `0.2.2-rc.5` or newer, below `0.3.0`, with the Desktop app or the Web GUI.
+Requires DeepSeek Harness `0.3.0-rc.1` or newer in the `0.3.x` line, with the Desktop app or the Web GUI. Earlier releases are refused rather than loaded untested.
 
 Install from npm through **Plugins → Add plugin**, or from a terminal:
 

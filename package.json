@@ -1,6 +1,6 @@
 {
   "name": "dsh-perception",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Lightweight, event-driven awareness for one DSH session: native skills and messages, no new model-facing tool or MCP server, no prompt injection. The agent owns its attention and schedule, and decides what to do.",
   "type": "module",
   "license": "MIT",
@@ -60,6 +60,6 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0"
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   }
 }
