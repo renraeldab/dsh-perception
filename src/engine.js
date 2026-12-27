@@ -141,7 +141,10 @@ export class PerceptionEngine {
       this.phase = 'stopped'
       return
     }
-    const info = await this.inspectPair(saved.pair.workspaceId, saved.pair.sessionId)
+    const info = await this.inspectPair(saved.pair.workspaceId, saved.pair.sessionId, {
+      directory: saved.pair.workspacePath === '' ? undefined : saved.pair.workspacePath,
+      projectRoot: saved.pair.projectRoot === '' ? undefined : saved.pair.projectRoot,
+    })
     if (!info.ok) {
       this.log.warn(`perception: saved binding is no longer valid (${info.code}); clearing it`)
       await this.clearSavedPair(saved.pair)
@@ -149,7 +152,7 @@ export class PerceptionEngine {
     }
     this.pair = {
       workspaceId: info.workspace.id,
-      workspacePath: info.workspace.path,
+      workspacePath: info.directory,
       sessionId: saved.pair.sessionId,
       projectRoot: info.projectRoot,
       skillDir: skillDirFor(info.projectRoot),
@@ -177,6 +180,7 @@ export class PerceptionEngine {
     }
     await this.loadAcceptedFromSnapshot()
     this.enabled = saved.enabled === true
+    await this.persist()
     if (this.enabled) this.beginLoop(false)
   }
 
@@ -196,13 +200,14 @@ export class PerceptionEngine {
     const state = await readJsonOrUndefined(this.statePath)
     if (!isPlainObject(state)) return undefined
     if (!isPlainObject(state.pair)) return { pair: null, enabled: state.enabled === true }
-    const { workspaceId, sessionId, workspacePath } = state.pair
+    const { workspaceId, sessionId, workspacePath, projectRoot } = state.pair
     if (typeof workspaceId !== 'string' || typeof sessionId !== 'string') return undefined
     return {
       pair: {
         workspaceId,
         sessionId,
         workspacePath: typeof workspacePath === 'string' ? workspacePath : '',
+        projectRoot: typeof projectRoot === 'string' ? projectRoot : '',
       },
       enabled: state.enabled === true,
     }
@@ -214,12 +219,13 @@ export class PerceptionEngine {
    */
   async persist(switchOn = this.enabled) {
     const payload = {
-      version: 1,
+      version: 2,
       pair: this.pair === null
         ? null
         : {
             workspaceId: this.pair.workspaceId,
             workspacePath: this.pair.workspacePath,
+            projectRoot: this.pair.projectRoot,
             sessionId: this.pair.sessionId,
           },
       enabled: switchOn,
@@ -231,8 +237,13 @@ export class PerceptionEngine {
 
   /** Clear a saved pair that failed validation, removing its folder when it can. */
   async clearSavedPair(saved) {
-    if (typeof saved.workspacePath === 'string' && saved.workspacePath !== '') {
-      const root = await resolveProjectRoot(saved.workspacePath)
+    let root = typeof saved.projectRoot === 'string' && saved.projectRoot !== ''
+      ? saved.projectRoot
+      : undefined
+    if (root === undefined && typeof saved.workspacePath === 'string' && saved.workspacePath !== '') {
+      root = await resolveProjectRoot(saved.workspacePath)
+    }
+    if (root !== undefined) {
       await removePath(skillDirFor(root)).catch((error) => {
         this.log.warn(`perception: could not remove the deployed folder: ${String(error)}`)
       })
@@ -249,26 +260,47 @@ export class PerceptionEngine {
     return Array.isArray(ids) ? ids : []
   }
 
+  /** The directory a workspace starts its sessions in. */
+  workspaceDirectory(workspace) {
+    try {
+      return this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+    } catch (error) {
+      this.log.warn(`perception: could not resolve the workspace directory: ${String(error)}`)
+      return undefined
+    }
+  }
+
   /**
-   * Validate a workspace and session pair, resolving the project root.
-   * @returns `{ ok: true, workspace, header, projectRoot }` or `{ ok: false, code }`.
+   * Validate a workspace and session pair, resolving the bound directory and
+   * project root. A fresh binding resolves the current main directory and
+   * root; a restored pair supplies the directory and root it recorded.
+   * @param {string} workspaceId - selected workspace.
+   * @param {string} sessionId - selected session.
+   * @param {{ directory?: string, projectRoot?: string }} [bound] - recorded binding.
+   * @returns `{ ok: true, workspace, header, directory, projectRoot }` or `{ ok: false, code }`.
    */
-  async inspectPair(workspaceId, sessionId) {
+  async inspectPair(workspaceId, sessionId, bound = {}) {
     const workspace = this.ctx.workspaceRegistry.get(workspaceId)
     if (workspace === undefined) return { ok: false, code: 'workspace-missing' }
-    const workspaceStat = await statOrUndefined(workspace.path)
-    if (workspaceStat === undefined || !workspaceStat.isDirectory()) {
+    const directory = bound.directory ?? this.workspaceDirectory(workspace)
+    if (directory === undefined) return { ok: false, code: 'workspace-missing' }
+    const directoryStat = await statOrUndefined(directory)
+    if (directoryStat === undefined || !directoryStat.isDirectory()) {
       return { ok: false, code: 'workspace-missing' }
     }
     const session = await this.ctx.sessionPersistence.stat(sessionId)
     if (session === undefined) return { ok: false, code: 'session-missing' }
     if (session.header.origin === 'subagent') return { ok: false, code: 'subagent-session' }
     if (this.archivedIds().includes(sessionId)) return { ok: false, code: 'session-archived' }
-    const projectRoot = await resolveProjectRoot(workspace.path)
-    const sessionCwd = session.header.cwd ?? workspace.path
-    const sessionRoot = await resolveProjectRoot(sessionCwd)
-    if (sessionRoot !== projectRoot) return { ok: false, code: 'root-mismatch' }
-    return { ok: true, workspace, header: session.header, projectRoot }
+    if (!workspace.sessionIds.includes(sessionId)) return { ok: false, code: 'session-not-in-workspace' }
+    let projectRoot = bound.projectRoot
+    if (projectRoot === undefined) {
+      projectRoot = await resolveProjectRoot(directory)
+      const sessionCwd = session.header.cwd ?? directory
+      const sessionRoot = await resolveProjectRoot(sessionCwd)
+      if (sessionRoot !== projectRoot) return { ok: false, code: 'root-mismatch' }
+    }
+    return { ok: true, workspace, header: session.header, directory, projectRoot }
   }
 
   /**
@@ -281,12 +313,14 @@ export class PerceptionEngine {
     try {
       const workspace = this.ctx.workspaceRegistry.get(this.pair.workspaceId)
       if (workspace === undefined) return false
-      const workspaceStat = await statOrUndefined(workspace.path)
-      if (workspaceStat === undefined || !workspaceStat.isDirectory()) return false
+      if (typeof this.pair.workspacePath !== 'string' || this.pair.workspacePath === '') return false
+      const directoryStat = await statOrUndefined(this.pair.workspacePath)
+      if (directoryStat === undefined || !directoryStat.isDirectory()) return false
       const session = await this.ctx.sessionPersistence.stat(this.pair.sessionId)
       if (session === undefined) return false
       if (session.header.origin === 'subagent') return false
       if (this.archivedIds().includes(this.pair.sessionId)) return false
+      if (!workspace.sessionIds.includes(this.pair.sessionId)) return false
       return true
     } catch (error) {
       this.log.warn(`perception: could not check the binding; keeping it: ${String(error)}`)
@@ -993,9 +1027,10 @@ export class PerceptionEngine {
     if (this.disposed) throw new PerceptionError('disposed', 'Perception is shutting down')
     const info = await this.inspectPair(workspaceId, sessionId)
     if (!info.ok) {
-      const detail = info.code === 'root-mismatch'
-        ? 'The session does not resolve the same project root as the workspace'
-        : 'The workspace or session is missing, archived, or a subagent'
+      const detail = {
+        'root-mismatch': 'The session does not resolve the same project root as the workspace main directory',
+        'session-not-in-workspace': 'The session is not in the selected workspace',
+      }[info.code] ?? 'The workspace or session is missing, archived, or a subagent'
       throw new PerceptionError(info.code, detail)
     }
     const previous = this.pair
@@ -1023,7 +1058,7 @@ export class PerceptionEngine {
     }
     this.pair = {
       workspaceId: info.workspace.id,
-      workspacePath: info.workspace.path,
+      workspacePath: info.directory,
       sessionId,
       projectRoot,
       skillDir,

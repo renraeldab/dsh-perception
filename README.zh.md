@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-perception.svg)](https://www.npmjs.com/package/dsh-perception)
 [![license](https://img.shields.io/npm/l/dsh-perception.svg)](https://github.com/renraeldab/dsh-perception/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 0.4.0-rc.1+](https://img.shields.io/badge/DSH-0.4.0--rc.1%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Language: English](https://img.shields.io/badge/Language-English-blue)](https://github.com/renraeldab/dsh-perception/blob/main/README.md)
 
 </div>
@@ -43,7 +43,7 @@ Perception 为一个 DSH 会话提供轻量、事件驱动的感知。它使用�
 
 ## 快速开始
 
-需要 DeepSeek Harness `0.3.0-rc.1` 或更高版本（限 `0.3.x` 线），并使用 Desktop 应用或 Web GUI。更早的版本会被拒绝加载，而不是未经测试地跑起来。
+需要 DeepSeek Harness `0.4.0-rc.1` 或更高版本（限 `0.4.x` 线），并使用 Desktop 应用或 Web GUI。其他版本线会被拒绝加载，而不是未经测试地跑起来。
 
 通过 **Plugins → Add plugin** 从 npm 安装，或在终端执行：
 
@@ -75,7 +75,7 @@ dsh plugin --profile <profile> add /absolute/path/to/dsh-perception
 没有绑定时，页面只显示一个操作。绑定一个工作区和一个会话：
 
 - 工作区必须已经注册在 DSH 的侧边栏中。
-- 会话必须解析到与工作区相同的项目根目录。新会话会在所选工作区中创建，并在同一步中绑定。
+- 会话必须记在该工作区名下，并解析到与该工作区主目录相同的项目根目录。新会话会在所选工作区中创建，并在同一步中绑定。
 - 已归档的会话和子智能体会话不会出现在候选中。
 - 首次绑定后引擎会开启。之后它会保持用户留下的开关状态，包括跨 Host 重启。
 
@@ -247,12 +247,12 @@ export QQ_BRIDGE_TOKEN=<BRIDGE_API_TOKEN>     # 或直接改 poll.js 里的 TOKE
 
 ## 限制
 
-- **一个工作区、一个会话。** 技能文件夹会被部署到该项目的技能根目录；更改绑定就是更改这组配对，解绑会丢弃内存中的缓冲区。
+- **一个工作区、一个会话。** 技能文件夹会被部署到该工作区主目录所属的项目技能根目录；更改绑定就是更改这组配对，解绑会丢弃内存中的缓冲区。
 - **页面只是视图。** 离开页面、切换会话或刷新页面都不会改变循环。引擎运行在 Host 中。
 - **不保证送达。** 会话繁忙且 `interrupt` 关闭时，引擎会一直等到 tick 截止时间；如果投递没有发生，缓冲区会保持原样，留待之后的激活再试，届时数据已经落后一个间隔。用户删除的 steering 消息无法恢复。
 - **不补跑。** 某次激活超时只会把下一次激活往后推，而不会排队补 tick。
 - **被禁用的来源会冻结其缓冲区**；从列表中移除的来源会连同缓冲区一起消失。
-- **根目录在绑定时固定。** 如果之后工作区上方出现一个 `.git`，技能会被隐藏，直到重新绑定这组配对。
+- **根目录在绑定时固定。** 如果之后绑定目录上方出现一个 `.git`，或工作区的主目录发生变化，已部署的文件夹不会移动，绑定也不会改变；需要重新绑定这组配对才会采用当前根目录。
 
 ## 开发
 

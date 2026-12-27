@@ -4,15 +4,15 @@ The engine is the loop. **Activation** describes what each phase does; this chap
 
 ## The binding
 
-The engine runs for one bound pair: a workspace and a session in it, resolving the same project root. Binding deploys the archived tree into that root, with `SKILL.md` generated for the session; with no archive yet, the first pass creates the folder. The root is what puts the skill in the session's catalog, and the snapshot lives in the harness home and never moves.
+The engine runs for one bound pair: a workspace and a session it accounts for. Binding takes the workspace's main directory — the first directory of its default environment, where new sessions of the workspace start — as the bound directory, requires the session to resolve the same project root as that directory, and fixes the root for the binding. It deploys the archived tree into that root, with `SKILL.md` generated for the session; with no archive yet, the first pass creates the folder. The root is what puts the skill in the session's catalog, and the snapshot lives in the harness home and never moves.
 
 - No pair, no engine. Enabling needs a valid one; without it nothing runs and the page shows the state before a binding.
-- A pair is valid while the workspace and the session exist and the session is not archived. When one is gone, the engine closes at the same boundaries as a disable, reports unbound, removes the deployed folder if it can, clears the state, and drops the buffers; the snapshot stays in the harness home.
-- The pair and the switch are written to `$DSH_HOME/perception/state.json`, beside the snapshot, and read back by a new Host process. A valid pair is restored, with the skill folder deployed if it is missing, and the engine takes the saved switch: on resumes the loop at once, off stays `stopped`. A pair that fails the check is cleared, the folder removed if it can, and the page shows the state before a binding.
+- A pair is valid while the workspace and the session exist, the session is still accounted for by the workspace and is not archived, and the bound directory exists. When any condition fails, the engine closes at the same boundaries as a disable, reports unbound, removes the deployed folder if it can, clears the state, and drops the buffers; the snapshot stays in the harness home.
+- The pair — workspace, session, bound directory, and project root — and the switch are written to `$DSH_HOME/perception/state.json`, beside the snapshot, and read back by a new Host process. A valid pair is restored from its recorded directory and root, with the skill folder deployed if it is missing, and the engine takes the saved switch: on resumes the loop at once, off stays `stopped`. A pair that fails the check is cleared, the folder removed if it can, and the page shows the state before a binding.
 - Unbinding and rebinding require the engine to be off. The page closes it first and applies the change only then; after a rebind it restores the switch if it was on, and an unbind leaves no switch to restore.
 - Rebinding within the same project root keeps the deployed folder and the buffers; the next reconcile rewrites `SKILL.md` for the new session.
 - Rebinding across project roots removes the folder from the old root and deploys the snapshot into the new one. The sources travel with the snapshot, so the buffers travel too.
-- The root is resolved when the pair is bound, not on every pass. If an ancestor gains a `.git` afterwards, the host scans a different root and the skill is no longer found; binding again resolves the new one.
+- The root is resolved when the pair is bound, not on every pass. A later `.git` above the bound directory or a different workspace main directory does not move the bound directory or its root; binding again resolves the current root.
 
 > The folder belongs to the project and the snapshot to the harness home: removing the folder — an unbind, a deleted workspace — leaves the sources intact, and the next binding deploys them again. The buffers are only memory: a change of binding keeps them, an unbind or a lost pair drops them.
 
@@ -148,4 +148,4 @@ The loop runs only while a DSH process hosts it and a pair is bound. Losing the 
 - **No catch-up.** An overrun pushes the next activation instead of queueing ticks, and the overdue time is never made up.
 - **A disabled source's buffer is frozen.** It is neither sampled nor delivered, so it waits, stale, until the source is enabled again.
 - **Unbinding or moving to another root discards edits made since the last pass.** The deployed folder is removed, and the snapshot holds only the last reconciled state.
-- **The root is fixed when the pair is bound.** A `.git` appearing above the workspace afterwards hides the skill until the pair is bound again.
+- **The root is fixed when the pair is bound.** A later `.git` above the bound directory or a change of the workspace's main directory leaves the deployed folder and the binding where they are; binding again resolves the current root.

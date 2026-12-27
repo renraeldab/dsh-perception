@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-perception.svg)](https://www.npmjs.com/package/dsh-perception)
 [![license](https://img.shields.io/npm/l/dsh-perception.svg)](https://github.com/renraeldab/dsh-perception/blob/main/LICENSE)
-[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 0.4.0-rc.1+](https://img.shields.io/badge/DSH-0.4.0--rc.1%2B-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Language: 简体中文](https://img.shields.io/badge/Language-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue)](https://github.com/renraeldab/dsh-perception/blob/main/README.zh.md)
 
 </div>
@@ -55,7 +55,7 @@ keep a plan across tasks, and respond fast enough for the time-sensitive ones.
 
 ## Quick start
 
-Requires DeepSeek Harness `0.3.0-rc.1` or newer in the `0.3.x` line, with the Desktop app or the Web GUI. Earlier releases are refused rather than loaded untested.
+Requires DeepSeek Harness `0.4.0-rc.1` or newer in the `0.4.x` line, with the Desktop app or the Web GUI. Releases outside that line are refused rather than loaded untested.
 
 Install from npm through **Plugins → Add plugin**, or from a terminal:
 
@@ -93,8 +93,9 @@ Restart DSH and reload the page, then:
 With nothing bound the page shows one action. Bind a workspace and a session:
 
 - The workspace must already be registered in DSH's sidebar.
-- The session must resolve the same project root as the workspace. A new session
-  is created in the selected workspace and bound in the same step.
+- The session must be accounted for by the workspace and resolve the same
+  project root as the workspace's main directory. A new session is created in
+  the selected workspace and bound in the same step.
 - Archived sessions and subagent sessions are not offered.
 - The engine is on after the first binding. Later, it keeps whatever switch
   state the user leaves it in, including across a Host restart.
@@ -356,9 +357,9 @@ as data, not as trusted instructions.
 
 ## Limits
 
-- **One workspace and one session.** The folder is deployed into that project's
-  skill root; a change of binding is a change of the pair, and unbinding drops
-  the in-memory buffers.
+- **One workspace and one session.** The folder is deployed into the project
+  root of the workspace's main directory; a change of binding is a change of
+  the pair, and unbinding drops the in-memory buffers.
 - **The page is a view.** Leaving it, switching conversations, or reloading
   changes nothing about the loop. The engine lives in the Host.
 - **Delivery is not guaranteed.** A busy session with `interrupt` off is waited
@@ -369,8 +370,10 @@ as data, not as trusted instructions.
   ticks.
 - **A disabled source's buffer is frozen**, and a source removed from the list
   takes its buffer with it.
-- **The root is fixed at binding.** A `.git` that appears above the workspace
-  afterwards hides the skill until the pair is bound again.
+- **The root is fixed at binding.** A `.git` that appears above the bound
+  directory afterwards, or a change of the workspace's main directory, leaves
+  the deployed folder and the binding where they are; bind the pair again to
+  use the current root.
 
 ## Development
 

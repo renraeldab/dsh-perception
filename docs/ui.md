@@ -11,7 +11,7 @@ With nothing bound — a fresh install, or after unbinding — the page holds on
 The dialog it opens is a draft, not an edit. It holds one choice, a workspace and a session together, and it changes nothing until Confirm; while it is open the engine keeps running exactly as before.
 
 - The workspace comes from the workspaces DSH already knows. Perception does not create or register one.
-- The session comes from the selected workspace, and only from it: the bound session has to resolve the same project root as the workspace, or the perception skill would not be in its catalog and the agent could not load it. Choosing another workspace clears the session.
+- The session comes from the selected workspace's accounted sessions, and only from them: the bound session has to resolve the same project root as the workspace's main directory, or the perception skill would not be in its catalog and the agent could not load it. Choosing another workspace clears the session.
 - The session list also offers a new session. Confirming creates it in the selected workspace and binds it — the same Host path the sidebar's New Session uses, so no message has to be sent first. A blank session is hidden from DSH's session list until it becomes the current New Session or starts its first turn, so the binding shows it and can open it; perception's first delivery supplies that turn.
 - Archived and subagent sessions are not offered. DSH refuses a model step for an archived session until it is restored, and perception serves a main agent only.
 
@@ -31,9 +31,9 @@ Once bound, the page has three sections — the binding, the engine, and the sou
 
 ### Binding
 
-The section shows the workspace by name and directory, and the session by title — untitled until it has one — with an action to open it. One Change action edits both together; the pair is the binding, so there is no way to change only one of them. It reopens the same dialog, prefilled, and its Confirm follows the same rule: nothing to confirm until the pair differs.
+The section shows the workspace by name and its bound directory, and the session by title — untitled until it has one — with an action to open it. One Change action edits both together; the pair is the binding, so there is no way to change only one of them. It reopens the same dialog, prefilled, and its Confirm follows the same rule: nothing to confirm until the pair differs.
 
-Unbind asks first, then drops the binding and removes the perception folder from the project; the snapshot, which lives in the harness home, stays. Whether the user unbinds, the bound workspace or session disappears, or the session is archived, the page returns to the state before a binding. The UI does not detect any of these on its own: it renders what the engine reports, and a binding whose workspace or session is gone — or archived — is reported as unbound.
+Unbind asks first, then drops the binding and removes the perception folder from the project; the snapshot, which lives in the harness home, stays. The page renders what the engine reports, so a binding is reported as unbound when its workspace or session is gone, the session is archived or no longer belongs to the workspace, or the bound directory is gone.
 
 ### Engine
 

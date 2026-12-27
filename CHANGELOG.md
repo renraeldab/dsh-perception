@@ -2,6 +2,19 @@
 
 Only changes to the published package are listed here.
 
+## 0.4.0
+
+### Changed
+
+- Requires DeepSeek Harness `0.4.0-rc.1` in the `0.4.x` line:
+  `engines.dsh` is now `>=0.4.0-rc.1 <0.5.0-0`; releases outside that range
+  are refused.
+- Follows the DSH workspace environment model. The binding resolves the
+  project root from the workspace's default environment main directory,
+  requires the session to be accounted for by that workspace, and records
+  the bound directory and project root so the root stays fixed until the
+  pair is bound again.
+
 ## 0.3.0
 
 ### Changed
