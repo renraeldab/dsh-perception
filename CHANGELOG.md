@@ -2,6 +2,14 @@
 
 Only changes to the published package are listed here.
 
+## 0.4.1
+
+### Fixed
+
+- The npm page shows `README.md`. The Chinese translation is named
+  `README-zh.md` and stays out of the npm tarball, so npm cannot select it as
+  the package README.
+
 ## 0.4.0
 
 ### Changed

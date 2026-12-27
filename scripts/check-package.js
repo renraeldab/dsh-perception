@@ -63,6 +63,11 @@ for (const path of packed) {
     problems.push(`must not be packed: ${path}`)
   }
 }
+const readmeCandidates = [...packed]
+  .filter(path => !path.includes('/') && /^readme(?:$|\.)/i.test(path))
+if (readmeCandidates.length !== 1 || readmeCandidates[0] !== 'README.md') {
+  problems.push(`root README files must select README.md only: ${readmeCandidates.join(', ') || '(none)'}`)
+}
 
 if (problems.length > 0) {
   process.stderr.write(problems.join('\n') + '\n')
